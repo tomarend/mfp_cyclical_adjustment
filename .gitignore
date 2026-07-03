@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Reproducibility artifacts
+*.provenance.json
+
+# Data policy (D-03): raw data is licence-restricted + large -> never committed.
+# Derived tidy panels (data/derived/) and data/manifest.yaml ARE committed.
+data/raw/*
+!data/raw/.gitkeep
