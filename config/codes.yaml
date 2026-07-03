@@ -1,0 +1,90 @@
+# config/codes.yaml (DATA-01/-02/-03, D-11 seven-country mapping)
+#
+# The single country/industry code crosswalk, recorded once and reused by every
+# data-staging step (fetch + prep + manifest). Three code systems must line up:
+#
+#   project ISO3   -- the canonical key used in every derived panel + the manifest
+#   KLEMS geo_code -- EU KLEMS / CQST `.dta` two-letter code (merge key with year+nace)
+#   OECD REF_AREA  -- OECD SDMX Productivity DB dimension (ISO3, == project code)
+#
+# Country set = D-11 seven: DEU, ESP, FRA, ITA, NLD, GBR (EU KLEMS) + USA (BEA-BLS).
+# This SUPERSEDES the design-doc "CQST five" (DEU/ESP/FRA/ITA/GBR): the published
+# EUROPROD-UA v1.1 successor covers NLD, not GBR, for the utilization adjustment.
+
+# --- EU KLEMS countries: project ISO3 <-> KLEMS geo_code -------------------------
+# All six EU KLEMS countries — INCLUDING the Netherlands (NL) — are present in the
+# CQST-bundled Dec-2021 `.dta` (verified at execution: the release covers ~20
+# countries, not only the CQST five). NLD is therefore staged from the SAME bundle
+# and vintage as the others (no vintage drift). EUKLEMS & INTANProd Release 2025 is
+# retained in the manifest as a fresh-download reference/cross-check only.
+# All six share OECD REF_AREA == project ISO3.
+eu_klems:
+  DEU: DE      # in CQST Zenodo bundle
+  ESP: ES      # in CQST Zenodo bundle (23 industries — see nace note)
+  FRA: FR      # in CQST Zenodo bundle
+  ITA: IT      # in CQST Zenodo bundle
+  NLD: NL      # in CQST Zenodo bundle (Dec-2021 release includes NL)
+  GBR: UK      # in CQST Zenodo bundle
+
+# All six EU KLEMS geo_codes are staged from the CQST-bundled Dec-2021 .dta
+# (Zenodo 14011869).
+cqst_bundled_geo_codes: [DE, ES, FR, IT, NL, UK]
+
+# EUKLEMS & INTANProd Release 2025 = a fresh-download reference for NLD (and the
+# others), recorded in the manifest but not the primary source (avoids drift).
+release_2025_reference: [NLD]
+
+# --- USA: NAICS/BEA-sourced, no NACE geo_code -----------------------------------
+# USA sits outside EU KLEMS/EUROPROD entirely (D-13). KLEMS-style inputs come from
+# the BEA-BLS Integrated Industry-Level Production Account (NAICS), harmonised to
+# the EU KLEMS schema in data/prep/us_panel.py (Task 2). No `geo_code`; OECD
+# REF_AREA is `USA`.
+usa:
+  iso3: USA
+  source: BEA-BLS ILPA (NAICS)
+  geo_code: null          # no NACE geo_code; NAICS industries harmonised separately
+  oecd_ref_area: USA
+
+# --- OECD REF_AREA -------------------------------------------------------------
+# OECD SDMX Productivity DB uses ISO3 == project code for all seven.
+oecd_ref_area: [DEU, ESP, FRA, ITA, NLD, GBR, USA]
+
+# --- Industry set (EU KLEMS, NACE Rev.2 market economy) -------------------------
+# 25 NACE Rev.2 industries for DE/FR/IT/UK/NL. ES has 23: it omits the C20/C21
+# split (only aggregated) and the C26/C27 split. Matches CQST Table A.1.
+# USA industries are NAICS (a different classification) and are harmonised to the
+# project schema in us_panel.py; they are NOT NACE codes.
+nace_industries:
+  - C10_C12
+  - C13_C15
+  - C16_C18
+  - C20        # ES: absent (no C20/C21 split)
+  - C21        # ES: absent
+  - C22_C23
+  - C24_C25
+  - C26        # ES: absent (no C26/C27 split)
+  - C27        # ES: absent
+  - C28
+  - C29_C30
+  - C31_C33
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  - J58_J60
+  - J61
+  - J62_J63
+  - K
+  - M_N
+  - R
+  - S
+
+# Industries absent for ES (23 vs 25) — documented so the prep/test steps do not
+# treat their absence as a staging failure.
+es_missing_industries: [C20, C21, C26, C27]
+
+# USA uses NAICS, harmonised (not NACE) — a marker so downstream code never tries
+# to join USA rows on nace_r2_code.
+usa_industry_classification: NAICS
