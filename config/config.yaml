@@ -1,0 +1,21 @@
+# config/config.yaml (D-09, REPRO-02)
+#
+# Single human-diffable calibration table + master seed for the whole project.
+# YAML (not JSON) is used deliberately so each parameter carries an inline
+# provenance comment recording its source and admissible range (design-doc
+# §454-468 "Calibration (external, not tuned)"). Loaded into a FROZEN dataclass
+# by config.load_config() — no mutation, no hidden state.
+#
+# Sweep parameters (kappa, rho, delta) are NOT estimable from the panel; the
+# values below are representative in-range defaults, not point estimates.
+
+master_seed: 20260703        # reproducibility root seed (arbitrary but logged)
+mu_bar: 0.08                 # BGP markup; CQST profit shares (Table A.13); range 0.03-0.15
+gamma: 0.10                  # margin cyclicality; profit-share cyclical component; range 0.0-0.20
+alpha_K_bar: 0.13            # capital elasticity; CQST Table 2; range 0.09-0.17
+kappa: 0.5                   # factor correlation; not observable, swept; range 0.0-1.0
+rho: 0.0                     # instrument-technology corr; sensitivity param, swept; range -0.3..0.3
+delta: 0.0                   # instrument-margin exposure; sensitivity param, swept; range -0.3..0.3
+phi_u: 0.7                   # utilisation AR(1) persistence; range 0.5-0.9
+phi_mu: 0.7                  # margin AR(1) persistence; range 0.5-0.9
+T: 23                        # sample length; CQST sample; range 23-28
