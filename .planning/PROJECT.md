@@ -18,19 +18,18 @@ Establish — analytically first, quantitatively second — **when agreement bet
 
 <!-- Shipped and confirmed valuable. -->
 
-(None yet — ship to validate)
+- **Reproducibility spine** *(Phase 1)* — one seeded entry point (`repro.entry`), single `get_rng(name)` choke point with an enforced no-rogue-RNG tree-scan gate, frozen YAML config, provenance sidecar, pinned `uv.lock` (pandas 2.3.3, <3.0). REPRO-01/02/03.
+- **Real-data panels staged** *(Phase 1)* — EU KLEMS input panel, USA BEA-BLS ILPA panel, and combined measured/adjusted TFP for the seven-country set (DEU, ESP, FRA, ITA, NLD, GBR, USA) committed as derived parquets behind a 10-entry provenance manifest that clears the D-06 completeness gate. GBR/USA carry an honest `AT_RISK` note (no published utilization adjustment → OECD/Solow fallback). DATA-01/02/03/04.
 
 ### Active
 
 <!-- v1 scope: Deliverable 0 + the harness rig. Everything is a hypothesis until the gate results are in. -->
 
-- [ ] Source and stage the real-data panels (EU KLEMS, OECD MFP, CQST-published adjusted series, DLEU markups) for the CQST five (DEU, ESP, FRA, ITA, GBR) across the KLEMS market economy
 - [ ] **Deliverable 0a — Overlap check:** compute per-cell `exposure = capital_intensity × |margin_cyclicality|` and post-2008 MFP `deceleration`, report Spearman rank correlation + labelled scatter (pass: ρ > 0.3, sig. at 5%)
 - [ ] **Deliverable 0b — Magnitude estimate:** using CQST elasticities and real KLEMS input growth, compute the contamination term per cell, sweep γ ∈ {0, .05, .10, .15, .20}, cumulate over 2008–2012, test ranking-flip feasibility
 - [ ] **Deliverable 0c — Algebra note + tiny Monte Carlo:** derive each estimator's bias relative to planted technology in the stripped-down two-factor model; state the region proposition (kappa, gamma, delta, rho, capital intensity); confirm in 2–3 seeded cells (one per case)
 - [ ] Minimal structural DGP that generates observables (not an additive error term) sufficient for 0c's tiny MC
 - [ ] Harness rig with the five automated tests (null, collinear-absorption, convention-bias, exclusion-failure, Tornqvist-reduction) that gate every experiment batch
-- [ ] Reproducibility spine: one seeded entry point, explicit logged seeds, one config file, no hidden state
 - [ ] **STOP-and-report gate** after Deliverable 0 with a written finding before any full-grid work is scoped
 
 ### Out of Scope
@@ -50,8 +49,8 @@ Establish — analytically first, quantitatively second — **when agreement bet
 
 - **Benchmark:** CQST (2024, JEEA) adjust for profit levels (cost shares) and use CU surveys but do NOT adjust for cyclical markup variation. This project studies the cost of their constant-share convention when the margin varies over the cycle. Frame every result as a residual channel their method leaves in place, not as a refutation.
 - **Design doc:** the full theory (production function, markup/cost-share equations, the contamination term, latent factors, instrument, CU survey, estimation pipeline, Tornqvist variant, SSM), calibration table, and experiment definitions live in `mfp_cyclicality_design_doc.md` at the repo root. That file is the source spec; the coding agents implement its equations, not verbal paraphrases.
-- **Data reality:** the real-data panels are not yet local — sourcing them (EU KLEMS release, OECD MFP database, CQST's published series at tomgschmitz.wordpress.com, DLEU 2020 markups) is real Phase 0 work with genuine access uncertainty.
-- **Panel:** country-sector-year calibrated to the OECD panel (~20 countries, CQST sector set, 1995–2022, ~28 annual obs/cell). Deliverable 0 uses the CQST five (DEU, ESP, FRA, ITA, GBR).
+- **Data reality:** the real-data panels are now staged locally (Phase 1) as committed derived parquets behind a provenance manifest — EU KLEMS input panel, USA BEA-BLS ILPA, EUROPROD-UA v1.1 adjusted TFP + OECD PDB + KLEMS Solow. The former access risk (CQST's utilization-adjusted series shipping empty on Zenodo) is resolved for DEU/ESP/FRA/ITA/NLD by EUROPROD-UA v1.1; GBR/USA retain an `AT_RISK` proxy (no published adjustment → OECD/Solow fallback).
+- **Panel:** country-sector-year calibrated to the OECD panel (~20 countries, CQST sector set, 1995–2022, ~28 annual obs/cell). Deliverable 0 uses the seven-country set (DEU, ESP, FRA, ITA, NLD, GBR, USA), expanded from the original CQST five per the Phase 1 revision (D-11).
 
 ## Constraints
 
@@ -94,4 +93,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-03 after initialization*
+*Last updated: 2026-07-03 after Phase 1 (Reproducibility Spine + Data Provenance) complete*
