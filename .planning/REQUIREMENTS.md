@@ -114,13 +114,44 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (populated by roadmapper) | — | Pending |
+| REPRO-01 | Phase 1 | Pending |
+| REPRO-02 | Phase 1 | Pending |
+| REPRO-03 | Phase 1 | Pending |
+| DATA-01 | Phase 1 | Pending |
+| DATA-02 | Phase 1 | Pending |
+| DATA-03 | Phase 1 | Pending |
+| DATA-04 | Phase 1 | Pending |
+| THRY-01 | Phase 2 | Pending |
+| THRY-02 | Phase 2 | Pending |
+| THRY-03 | Phase 2 | Pending |
+| OVLP-01 | Phase 3 | Pending |
+| OVLP-02 | Phase 3 | Pending |
+| OVLP-03 | Phase 3 | Pending |
+| OVLP-04 | Phase 3 | Pending |
+| MAGN-01 | Phase 3 | Pending |
+| MAGN-02 | Phase 3 | Pending |
+| DGP-01 | Phase 4 | Pending |
+| DGP-02 | Phase 4 | Pending |
+| DGP-03 | Phase 4 | Pending |
+| EST-01 | Phase 5 | Pending |
+| EST-02 | Phase 5 | Pending |
+| EST-03 | Phase 5 | Pending |
+| HARN-01 | Phase 5 | Pending |
+| HARN-02 | Phase 5 | Pending |
+| HARN-03 | Phase 5 | Pending |
+| HARN-04 | Phase 5 | Pending |
+| HARN-05 | Phase 5 | Pending |
+| HARN-06 | Phase 5 | Pending |
+| ZC-01 | Phase 6 | Pending |
+| ZC-02 | Phase 6 | Pending |
+| RPT-01 | Phase 6 | Pending |
+| RPT-02 | Phase 6 | Pending |
 
 **Coverage:**
-- v1 requirements: 30 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 30 ⚠️
+- v1 requirements: 32 total
+- Mapped to phases: 32
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-07-03*
-*Last updated: 2026-07-03 after initial definition*
+*Last updated: 2026-07-03 after roadmap creation*
