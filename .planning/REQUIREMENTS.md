@@ -17,10 +17,10 @@ Requirements for the Deliverable-0 milestone. Each maps to a roadmap phase.
 
 ### Data Provenance & Sourcing
 
-- [ ] **DATA-01**: Stage the EU KLEMS panel (capital cost shares, input growth rates) for the CQST five (DEU, ESP, FRA, ITA, GBR) across the KLEMS market economy, recording exact vintage/release/DOI/download-date
-- [ ] **DATA-02**: Stage measured-MFP series — OECD MFP database and/or EU KLEMS Solow residuals, plus CQST's published adjusted series (Zenodo record 14011869), each with recorded vintage
-- [ ] **DATA-03**: Stage margin-cyclicality inputs — sector profit share (1 − TC/PY) and, as a secondary robustness input, DLEU (2020) markups aggregated to KLEMS sectors, with coverage caveats recorded
-- [ ] **DATA-04**: A provenance manifest records source, vintage, DOI, and download-date for every series before it feeds any deliverable
+- [x] **DATA-01**: Stage the EU KLEMS panel (capital cost shares, input growth rates) for the CQST five (DEU, ESP, FRA, ITA, GBR) across the KLEMS market economy, recording exact vintage/release/DOI/download-date
+- [x] **DATA-02**: Stage measured-MFP series — OECD MFP database and/or EU KLEMS Solow residuals, plus CQST's published adjusted series (Zenodo record 14011869), each with recorded vintage
+- [x] **DATA-03**: Stage margin-cyclicality inputs — sector profit share (1 − TC/PY) and, as a secondary robustness input, DLEU (2020) markups aggregated to KLEMS sectors, with coverage caveats recorded
+- [x] **DATA-04**: A provenance manifest records source, vintage, DOI, and download-date for every series before it feeds any deliverable
 
 ### Theory (algebra before simulation)
 
@@ -117,10 +117,10 @@ Which phases cover which requirements. Populated during roadmap creation.
 | REPRO-01 | Phase 1 | Complete |
 | REPRO-02 | Phase 1 | Complete |
 | REPRO-03 | Phase 1 | Complete |
-| DATA-01 | Phase 1 | Pending |
-| DATA-02 | Phase 1 | Pending |
-| DATA-03 | Phase 1 | Pending |
-| DATA-04 | Phase 1 | Pending |
+| DATA-01 | Phase 1 | Complete |
+| DATA-02 | Phase 1 | Complete |
+| DATA-03 | Phase 1 | Complete |
+| DATA-04 | Phase 1 | Complete |
 | THRY-01 | Phase 2 | Pending |
 | THRY-02 | Phase 2 | Pending |
 | THRY-03 | Phase 2 | Pending |
