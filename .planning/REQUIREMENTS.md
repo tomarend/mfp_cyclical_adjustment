@@ -11,8 +11,8 @@ Requirements for the Deliverable-0 milestone. Each maps to a roadmap phase.
 
 ### Reproducibility & Environment
 
-- [ ] **REPRO-01**: One seeded entry point roots a single `numpy.random.SeedSequence(master_seed)`; all streams derive from keyed sub-sequences (no `np.random.seed`, no bare `default_rng`, no index-additive seeds)
-- [ ] **REPRO-02**: A single config file (YAML/JSON) holds all calibration parameters and seeds; no hidden state; seeds and versions are logged at every run
+- [x] **REPRO-01**: One seeded entry point roots a single `numpy.random.SeedSequence(master_seed)`; all streams derive from keyed sub-sequences (no `np.random.seed`, no bare `default_rng`, no index-additive seeds)
+- [x] **REPRO-02**: A single config file (YAML/JSON) holds all calibration parameters and seeds; no hidden state; seeds and versions are logged at every run
 - [x] **REPRO-03**: Pinned environment via `pyproject.toml` + lockfile with `pandas<3.0`; `pytest` wired as the harness-test vehicle
 
 ### Data Provenance & Sourcing
@@ -114,8 +114,8 @@ Which phases cover which requirements. Populated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REPRO-01 | Phase 1 | Pending |
-| REPRO-02 | Phase 1 | Pending |
+| REPRO-01 | Phase 1 | Complete |
+| REPRO-02 | Phase 1 | Complete |
 | REPRO-03 | Phase 1 | Complete |
 | DATA-01 | Phase 1 | Pending |
 | DATA-02 | Phase 1 | Pending |

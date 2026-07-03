@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-07-03T17:04:21.418Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-07-03T17:12:23.047Z"
 last_activity: 2026-07-03
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-07-03)
 ## Current Position
 
 Phase: 01 (reproducibility-spine-data-provenance) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-07-03
 
@@ -53,6 +53,7 @@ Progress: [░░░░░░░░░░] 0%
 
 *Updated after each plan completion*
 | Phase 01 P01 | 3 | 2 tasks | 24 files |
+| Phase 01 P02 | 5 | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -64,6 +65,7 @@ Recent decisions affecting current work:
 - Roadmap: 6 phases derived directly from requirement categories, respecting two hard gates (algebra-before-simulation; Deliverable-0-before-grid). Full grid explicitly excluded from v1 roadmap.
 - Roadmap: Phase 3 (real-data gates 0a/0b) has no code dependency on Phase 4/5 (DGP/estimators/harness) and may run in parallel once Phase 2 (theory) clears.
 - [Phase 01]: Pinned Python 3.13 (>=3.12,<3.14) and pandas>=2.2,<3.0 (resolved 2.3.3); uv application-mode project with hash-verified uv.lock keeps the stack off the unvalidated pandas 3.0 line
+- [Phase 01]: REPRO spine locked: single get_rng(name) via blake2b + reorder-safe SeedSequence([name_hash, master_seed]); frozen YAML Config; per-run provenance sidecar; python -m repro.entry. Enforced by a source-tree choke-point test.
 
 ### Pending Todos
 
@@ -77,6 +79,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-03T17:04:13.436Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-07-03T17:12:14.367Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
