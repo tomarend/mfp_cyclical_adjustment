@@ -7,6 +7,7 @@ Public contracts inherited unchanged by later phases (DGP, estimators, tiny MC):
 
 from __future__ import annotations
 
+from repro.provenance import write_sidecar
 from repro.rng import get_rng, master_seed, resolved_seed_log, set_master_seed
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "set_master_seed",
     "master_seed",
     "resolved_seed_log",
+    "write_sidecar",
 ]
