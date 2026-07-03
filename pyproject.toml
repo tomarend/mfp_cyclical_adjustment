@@ -1,0 +1,27 @@
+[project]
+name = "mfp-cycl-adjustment"
+version = "0.1.0"
+description = "Cyclical-adjustment decomposition + audit: reproducible analysis package"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "linearmodels==7.0",
+    "matplotlib==3.11.0",
+    "numpy==2.5.0",
+    "openpyxl==3.1.5",
+    "pandas>=2.2,<3.0",
+    "pyarrow>=24.0.0",
+    "pyyaml==6.0.3",
+    "requests>=2.34.2",
+    "scipy==1.18.0",
+    "sdmx1==2.26.0",
+    "statsmodels==0.14.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+    "ruff>=0.15.20",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
