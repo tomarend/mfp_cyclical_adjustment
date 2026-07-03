@@ -1,0 +1,203 @@
+# data/manifest.yaml — provenance manifest + D-06 completeness gate (DATA-04)
+#
+# One entry per staged series. Every entry carries the mandated fields
+# (id, requirement, source, vintage, doi/url, download_date, access, status);
+# AT_RISK / OPTIONAL entries additionally carry a non-empty fallback/reason.
+# tests/test_manifest_complete.py enforces this as the D-06 gate: no required
+# entry may be unresolved (every entry has a resolved OK/AT_RISK/OPTIONAL status).
+#
+# Seven-country set (D-11): DEU, ESP, FRA, ITA, NLD, GBR, USA.
+# Utilization-adjusted TFP is RESOLVED via EUROPROD-UA v1.1 for the five EU
+# countries (DEU/ESP/FRA/ITA/NLD); only the GBR/USA adjusted series retain a
+# residual AT_RISK note (no published utilization adjustment — OECD/Solow fallback).
+#
+# Checksums, sizes, and the OECD extraction date below were captured at staging
+# time (2026-07-03) by the fetch scripts in data/fetch/.
+
+# --- DATA-01: EU KLEMS + USA input panels (capital cost shares, input growth) ---
+
+- id: eu_klems_dec2021_cqst
+  requirement: DATA-01
+  source: "EU KLEMS Dec 2021 release (LLEE), via CQST Zenodo bundle"
+  vintage: "December 2021 release; data through 2021 (annual 1995-2019 in-panel)"
+  doi: "10.5281/zenodo.14011869"
+  url: "https://zenodo.org/records/14011869"
+  files:
+    - "Original Data/KLEMS 2021/growth accounts.dta"
+    - "Original Data/KLEMS 2021/national accounts.dta"
+    - "Original Data/KLEMS 2021/capital accounts.dta"
+  download_date: "2026-07-03"
+  size_bytes: 93273305
+  sha256: null           # Zenodo publishes an md5 checksum, recorded below
+  md5: "015b6c2a0a0c3f007b4aa61cc13698df"
+  access: scripted
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD/GBR (the Dec-2021 release includes NL — six EU KLEMS countries staged from this one bundle)"
+  fallback: null
+  note: >-
+    The bundled .dta are Stata format v110 (Stata 7); read via pyreadstat
+    (pandas.read_stata does not support v110). NLD is present in this bundle, so
+    all six EU KLEMS countries share this single Dec-2021 vintage (no drift).
+
+- id: euklems_intanprod_2025_nld
+  requirement: DATA-01
+  source: "EUKLEMS & INTANProd Release 2025 (LLEE)"
+  vintage: "Release 2025; data through 2021"
+  doi: null
+  url: "https://euklems-intanprod-llee.luiss.it/"
+  files: []
+  download_date: "2026-07-03"
+  access: manual
+  status: OK
+  covers: "NLD (fresh-download cross-check; primary NLD source is the Dec-2021 bundle above)"
+  fallback: null
+  reason: >-
+    Retained as a fresh-download reference for the Netherlands. NLD inputs are
+    actually staged from eu_klems_dec2021_cqst (NL is in the CQST Zenodo bundle),
+    so no separate workbook is required for the panel; this entry documents the
+    current release for provenance/cross-checking.
+
+- id: bea_bls_ilpa_us
+  requirement: DATA-01
+  source: "BEA-BLS Integrated Industry-Level Production Account (ILPA/KLEMS)"
+  vintage: "1997-2024 (updated April 2026), NAICS industries"
+  doi: null
+  url: "https://www.bea.gov/sites/default/files/2026-04/BEA-BLS-industry-level-production-account-1997-2024.xlsx"
+  files:
+    - "BEA-BLS-industry-level-production-account-1997-2024.xlsx"
+    - "BEA-BLS-industry-level-production-account-1998-2024-CONTR.xlsx"
+  download_date: "2026-07-03"
+  sha256: "00ec79ec205d7f72c26e692798fd972e4e631734dc1ec4fa8617f2c95632a86a"
+  sha256_contributions: "1e8b988c9109a1cf6ca6d161f591c3eb4e1bcb72f0faac109db14e6b4c039408"
+  access: scripted
+  status: OK
+  covers: "USA (NAICS, harmonised to the EU KLEMS gross-output-share schema)"
+  fallback: >-
+    If the dated /sites/default/files/<yyyy-mm>/ path 404s, download manually from
+    the landing page https://www.bea.gov/data/special-topics/integrated-industry-level-production-account-klems
+
+# --- DATA-02: utilization-adjusted + measured TFP -------------------------------
+
+- id: europrod_ua_adjusted_tfp
+  requirement: DATA-02
+  source: "Banco de España EUROPROD-UA (Comin, Quintana, Schmitz & Trigari 2025, JEEA)"
+  vintage: "v1.1 (Oct 2025)"
+  doi: "10.1093/jeea/jvaf003"
+  url: "https://www.bde.es/f/webbe/SES/AnalisisEconomico/Datos_y_recursos/Europrod-UA_v1_1.xlsx"
+  files:
+    - "Europrod-UA_v1_1.xlsx"
+  download_date: "2026-07-03"
+  size_bytes: 374246
+  sha256: "8754e5bf08f66208769e89e2ad68545ff76a4aae6d0388d117b6398714eee5e4"
+  access: scripted
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD; annual 1995-2020 (industry + aggregate) + quarterly to 2025Q2"
+  fallback: null
+  note: >-
+    THE utilization-adjusted-TFP source (dZ_ind = utilization-and-profit-adjusted
+    industry TFP growth). Resolves the former cqst_adjusted_mfp AT_RISK blocker
+    for these five countries.
+
+- id: oecd_pdb_mfp
+  requirement: DATA-02
+  source: "OECD Productivity Database (PDB), MFP hour-based (MEASURE=MFPH)"
+  vintage: "extraction 2026-07-03; DSD_PDB v2.0; flow DSD_PDB@DF_PDB (2025 GDP->GVA revamp — MFP decomposes GVA)"
+  doi: "10.1787/data-00686-en"
+  url: "https://sdmx.oecd.org (source OECD; flow OECD.SDD.TPS:DSD_PDB@DF_PDB)"
+  files:
+    - "oecd_pdb_DSD_PDB@DF_PDB_2026-07-03.csv"
+  download_date: "2026-07-03"
+  access: scripted
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD/GBR/USA (measured MFP; GBR/USA adjusted-TFP fallback)"
+  fallback: >-
+    If the sdmx1 fetch fails, export manually from https://data-explorer.oecd.org/
+    (Productivity, MFP) into data/raw/oecd_pdb/.
+  note: >-
+    The legacy archived flow DSD_PDB@DF_PDB_ISIC4_I4 (v1.0) is an unresolved
+    external reference on the live endpoint; the current DF_PDB v2.0 flow is used.
+
+- id: klems_solow_residual
+  requirement: DATA-02
+  source: "self-constructed value-added Solow residual from eu_klems_dec2021_cqst"
+  vintage: "derived (KLEMS Dec-2021 vintage)"
+  doi: null
+  url: "data/derived/measured_mfp.parquet (source=klems_solow)"
+  files:
+    - "data/derived/measured_mfp.parquet"
+  download_date: "2026-07-03"
+  access: derived
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD/GBR (Dlog VA - [profit_share*Dlog cap + (1-profit_share)*Dlog lab])"
+  fallback: null
+
+- id: cqst_adjusted_mfp
+  requirement: DATA-02
+  source: "CQST replication package (Zenodo), Derived Data/"
+  vintage: "package published 2024-10-30"
+  doi: "10.1093/jeea/jvaf003"
+  url: "https://zenodo.org/records/14011869"
+  files: []
+  download_date: "2026-07-03"
+  access: derived
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD (via europrod_ua_adjusted_tfp)"
+  reason: >-
+    DOWNGRADED from AT_RISK to OK. The Zenodo Derived Data/ ships empty (its
+    adjusted series need Stata + two confidential Datastream inputs), BUT the
+    published utilization-adjusted series are now available via EUROPROD-UA v1.1
+    (see europrod_ua_adjusted_tfp) for DEU/ESP/FRA/ITA/NLD — the former blocker is
+    resolved for these five. Entry kept for provenance; points at EUROPROD-UA.
+  fallback: "europrod_ua_adjusted_tfp"
+
+- id: gbr_usa_adjusted_tfp
+  requirement: DATA-02
+  source: "no published utilization-adjusted TFP series for GBR or USA"
+  vintage: "n/a"
+  doi: null
+  url: "https://data-explorer.oecd.org/ (OECD PDB fallback)"
+  files: []
+  download_date: "2026-07-03"
+  access: derived
+  status: AT_RISK
+  covers: "GBR, USA (adjusted TFP)"
+  reason: >-
+    EUROPROD-UA covers only DEU/ESP/FRA/ITA/NLD; there is no published
+    utilization-adjusted TFP series for GBR or USA.
+  fallback: >-
+    OECD PDB measured MFP (oecd_pdb_mfp) + the self-built KLEMS Solow residual
+    (klems_solow_residual) serve as the measured/adjusted proxy for GBR/USA;
+    Deliverable 0a/0b do not strictly require a published adjustment.
+
+# --- DATA-03: margin-cyclicality inputs ----------------------------------------
+
+- id: sector_profit_share
+  requirement: DATA-03
+  source: "derived: 1 - LAB/VA_CP from eu_klems_dec2021_cqst + bea_bls_ilpa_us"
+  vintage: "derived (same vintage as DATA-01 inputs)"
+  doi: null
+  url: "data/derived/klems_panel.parquet + data/derived/us_panel.parquet (profit_share)"
+  files:
+    - "data/derived/klems_panel.parquet"
+    - "data/derived/us_panel.parquet"
+  download_date: "2026-07-03"
+  access: derived
+  status: OK
+  covers: "DEU/ESP/FRA/ITA/NLD/GBR/USA (profit share = gross operating surplus share of value added)"
+  fallback: null
+
+- id: dleu_2020_markups
+  requirement: DATA-03
+  source: "De Loecker, Eeckhout, Unger (2020, QJE) replication data"
+  vintage: "DLEU 2020 (firm-level, Compustat-centric)"
+  doi: "10.1093/qje/qjz041"
+  url: "https://academic.oup.com/qje/article/135/2/561/5714769 (QJE Dataverse / author site)"
+  files: []
+  download_date: "2026-07-03"
+  access: manual
+  status: OPTIONAL
+  covers: "secondary robustness (US/Compustat)"
+  reason: >-
+    Firm-level, US/Compustat-centric; limited European KLEMS-sector coverage —
+    secondary robustness only, not a primary DATA-03 input.
+  fallback: "sector_profit_share (the primary DATA-03 margin input) is sufficient for Deliverable 0."
