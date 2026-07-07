@@ -3,8 +3,8 @@
 **Status.** Source of truth for `theory/equations.py` (executable closed forms) and
 `theory/symbolic_checks.py` (sympy verification). Derivations are done **by hand here**;
 sympy verifies, never generates (decision D-11). Sections marked *[placeholder]* are
-filled by later plans (02-02: IV plim + Tornqvist; 02-03: SSM pseudo-true bias;
-02-04: main proposition). Notation follows CQST — Comin, Quintana, Schmitz & Trigari
+filled by later plans (02-03: SSM pseudo-true bias; 02-04: main proposition);
+Appendices B (IV plim + cases) and C (Tornqvist survival) were filled by Plan 02-02. Notation follows CQST — Comin, Quintana, Schmitz & Trigari
 (2024, JEEA) — wherever the design doc does (D-12).
 
 **Framing.** CQST adjust the growth-accounting residual for profit *levels* (cost
@@ -571,9 +571,146 @@ $ \delta $-diagnostic.
 
 ## Appendix C. Lemma 3 — Tornqvist survival
 
-*[placeholder — Plan 02-02: contamination under two-year moving-average realised
-shares $ \alpha^T_{j,t} = (\alpha_{j,t} + \alpha_{j,t-1})/2 $; survival fraction as a
-function of $ (\phi_u, \phi_\mu, \kappa) $; CQST App. C.1 is the empirical benchmark.]*
+### C.1 Setup: the Tornqvist convention
+
+In the Tornqvist variant (design-doc Step 3′; CQST App. C.1 is the empirical
+benchmark, D-12), the researcher replaces the constant BGP shares with two-year
+moving averages of the **measured** (Lemma-0) shares. Writing
+$ s_{j,t} \equiv \alpha_{j,t} $ for the measured shares,
+
+$$ \alpha^T_{j,t} \;=\; (s_{j,t} + s_{j,t-1})/2, \qquad \text{measured\_MFP}^T_t \;=\; dY_t - \sum_j \alpha^T_{j,t}\, dX_{j,t}. \tag{C.1} $$
+
+The timing is the exact Tornqvist convention: the weight averages the shares at
+$ t $ and $ t-1 $, applied to the growth $ dX_{j,t} $ from $ t-1 $ to $ t $.
+
+### C.2 The weight gaps
+
+From Lemma 0(c), the measured flexible-input shares are linear in the margin factor,
+$ s_{j,t} = \bar{\alpha}_j - a_j \gamma\, C_{\mu,t} + O(\gamma^2) $ with
+$ a_j \equiv \alpha_j/(1+\bar{\mu})^2 $ for $ j \in \{L, M\} $ (eq. (L0.8)), and
+$ s_{K,t} = \bar{\alpha}_K + (a_L + a_M) \gamma\, C_{\mu,t} + O(\gamma^2) $ (eq. (L0.9)).
+Averaging (C.1) and subtracting, for flexible $ j $:
+
+$$ \alpha^T_{j,t} - s_{j,t} \;=\; \frac{s_{j,t-1} - s_{j,t}}{2} \;=\; +\, a_j\, \gamma\, \frac{C_{\mu,t} - C_{\mu,t-1}}{2} \;=\; +\, a_j\, \gamma\, \Delta C_{\mu,t}/2, \tag{C.2} $$
+
+and $ \alpha^T_{K,t} - s_{K,t} = -\,(a_L + a_M)\, \gamma\, \Delta C_{\mu,t}/2 $.
+**Sign check (this is where sign errors live):** when the margin is rising
+($ \Delta C_{\mu,t} > 0 $), the time-$ t $ flexible share sits *below* the two-year
+average ($ s_{j,t} < s_{j,t-1} $), so the Tornqvist weight lies *above* $ s_{j,t} $ —
+the gap is positive, as (C.2) states. The contamination-relevant gap against the BGP
+convention is likewise explicit:
+
+$$ \bar{\alpha}_j - \alpha^T_{j,t} \;=\; +\, a_j\, \gamma\, \frac{C_{\mu,t} + C_{\mu,t-1}}{2} \qquad (j \in \{L, M\}), \tag{C.3} $$
+
+i.e. the Tornqvist convention replaces the BGP gap's margin *level* $ C_{\mu,t} $
+(Lemma 1) by the two-period *average* — while the gap against the true time-$ t $
+share (C.2) carries the half-*difference*.
+
+### C.3 Tornqvist contamination
+
+Exactly as in (L1.3)–(L1.4) with $ \bar{\alpha}_j $ replaced by $ \alpha^T_{j,t} $:
+
+$$ \text{measured\_MFP}^T_t \;=\; dZ_t + U_t + \mathrm{HALL}_t - \mathrm{CONTAM}^T_t, \qquad \mathrm{CONTAM}^T_t \;\equiv\; \sum_j \left( \alpha^T_{j,t} - \alpha_{j,t} \right) dX_{j,t}. \tag{C.4} $$
+
+Substituting (C.2):
+
+$$ \mathrm{CONTAM}^T_t \;=\; \frac{\gamma\, \Delta C_{\mu,t}/2}{(1+\bar{\mu})^2} \left[ \alpha_L (dX_{L,t} - dX_{K,t}) + \alpha_M (dX_{M,t} - dX_{K,t}) \right] + O(\gamma^2) \;=\; c_\gamma\, \frac{\Delta C_{\mu,t}}{2}\, B_t + O(\gamma^2) : \tag{C.5} $$
+
+the **same input-growth bracket** as Lemma 1's (L1.6), with the margin *level*
+$ C_{\mu,t} $ replaced by the half-difference $ \Delta C_{\mu,t}/2 $. The
+profit-level-adjusted Tornqvist residual is $ y^T_t = dZ_t + U_t - \mathrm{CONTAM}^T_t $,
+so every Appendix-B bias formula applies with this one replacement.
+
+### C.4 Lemma 3 — the survival fraction
+
+> **Lemma 3 (Tornqvist survival).** Under the bracket specification (B.3) and
+> Assumption B, the expected Tornqvist contamination is
+> $$ \mathbb{E}\left[ \mathrm{CONTAM}^T_t \right] \;=\; \frac{c_\gamma}{2} \left[ b_{\mathrm{lev}} \left( C_{u\mu}(0) - C_{u\mu}(1) \right) + b_{\mathrm{dif}} \left( 2 C_{u\mu}(0) - C_{u\mu}(1) - C_{u\mu}(-1) \right) \right] \;=\; \frac{c_\gamma C_0}{2} \left[ b_{\mathrm{lev}} (1 - \phi_u) + b_{\mathrm{dif}} (2 - \phi_u - \phi_\mu) \right], \tag{C.6} $$
+> and the survival fraction relative to the BGP-share contamination (B.14) is
+> $$ \mathcal{F} \;\equiv\; \frac{\mathbb{E}\left[ \mathrm{CONTAM}^T_t \right]}{\mathbb{E}\left[ \mathrm{CONTAM}_t \right]} \;=\; \frac{b_{\mathrm{lev}} (1 - \phi_u) + b_{\mathrm{dif}} (2 - \phi_u - \phi_\mu)}{2 \left[ b_{\mathrm{lev}} + b_{\mathrm{dif}} (1 - \phi_\mu) \right]}. \tag{C.7} $$
+
+*Derivation of (C.6).* $ \mathbb{E}[\mathrm{CONTAM}^T_t] = (c_\gamma/2)\, \mathbb{E}[\Delta C_{\mu,t} B_t] $;
+the $ \bar{B} $ term drops ($ \mathbb{E}[\Delta C_{\mu,t}] = 0 $) and
+$ \varepsilon_B \perp C_\mu $, leaving the level–difference moment (A.4) at $ h = 0 $,
+$ \mathrm{Cov}(C_{u,t}, \Delta C_{\mu,t}) = C_{u\mu}(0) - C_{u\mu}(1) = C_0 (1 - \phi_u) $,
+and the difference–difference moment (A.5) at $ h = 0 $,
+$ \mathrm{Cov}(\Delta C_{u,t}, \Delta C_{\mu,t}) = 2 C_{u\mu}(0) - C_{u\mu}(1) - C_{u\mu}(-1) = C_0 (2 - \phi_u - \phi_\mu) $. $ \square $
+
+**Projection weight — stated choice.** (C.7) is the ratio at projection weight
+$ w_t = 1 $: the ratio of *mean* (hence, cumulated) contamination — the
+deceleration-relevant object, and **the ratio HARN-05 measures** (as the ratio of
+time-averaged contamination in the simulated panel at the calibrated interior point
+$ \kappa = 0.5 $, defaults of Appendix E). The alternative cycle-projection ratios
+are derived in (C.8) below; at the $ \kappa = 0 $ corner of harness test 3 both means
+in (C.7) vanish and the margin-projection ratio in (C.8) is the measurable object —
+HARN-05 must therefore run at interior $ \kappa $, or assert (C.8) instead.
+
+**$ \gamma $ and $ \kappa $ cancellation.** Both expectations are first-order
+proportional to $ c_\gamma \propto \gamma $ and to $ C_0 \propto \kappa $, so
+**$ \gamma $ cancels** to first order and so does $ \kappa $: as a function of
+$ (\phi_u, \phi_\mu, \kappa) $, the fraction $ \mathcal{F} $ is flat in $ \kappa $
+under the maintained bracket specification (B.3) — $ \kappa $ scales how much
+contamination there is, not how much of it Tornqvist weighting removes. (A direct
+margin loading in the bracket would re-introduce $ \kappa $; it is $ O(\gamma) $,
+§B.1.) The `equations.py` export accepts $ \gamma $ and $ \kappa $ per the D-14
+wording even though both cancel; the cancellation is itself sympy-verified.
+
+**Cycle-projection ratios.** For $ w_t \in \{ C_{u,t}, C_{\mu,t} \} $, only the
+$ \bar{B} $ component survives (Assumption B), and the kit gives
+
+$$ \frac{\mathrm{Cov}(\mathrm{CONTAM}^T_t, C_{u,t})}{\mathrm{Cov}(\mathrm{CONTAM}_t, C_{u,t})} = \frac{1 - \phi_u}{2}, \qquad \frac{\mathrm{Cov}(\mathrm{CONTAM}^T_t, C_{\mu,t})}{\mathrm{Cov}(\mathrm{CONTAM}_t, C_{\mu,t})} = \frac{1 - \phi_\mu}{2}. \tag{C.8} $$
+
+### C.5 The curve over the calibrated persistence range, and the scope-gate reading
+
+(C.7) as a curve over $ \phi \in [0.5, 0.9] $ (calibration table range), not a scalar.
+Pure difference loading ($ b_{\mathrm{lev}} = 0 $, the structural default):
+$ \mathcal{F} = (2 - \phi_u - \phi_\mu) / (2 (1 - \phi_\mu)) $:
+
+| $ \mathcal{F} $, $ b_{\mathrm{lev}} = 0 $ | $ \phi_\mu = 0.5 $ | $ \phi_\mu = 0.7 $ | $ \phi_\mu = 0.9 $ |
+|---|---|---|---|
+| $ \phi_u = 0.5 $ | 1.00 | 1.33 | 3.00 |
+| $ \phi_u = 0.7 $ | 0.80 | 1.00 | 2.00 |
+| $ \phi_u = 0.9 $ | 0.60 | 0.67 | 1.00 |
+
+| $ \mathcal{F} $, mixed $ b_{\mathrm{lev}} = 0.2, b_{\mathrm{dif}} = 0.5 $ | $ \phi_\mu = 0.5 $ | $ \phi_\mu = 0.7 $ | $ \phi_\mu = 0.9 $ |
+|---|---|---|---|
+| $ \phi_u = 0.5 $ | 0.67 | 0.71 | 0.80 |
+| $ \phi_u = 0.7 $ | 0.51 | 0.51 | 0.52 |
+| $ \phi_u = 0.9 $ | 0.36 | 0.31 | 0.24 |
+
+**Scope-gate reading (Open Question 4 — the phase's headline risk output).** The
+E_tornqvist gate asks whether Tornqvist weighting removes more than 80% of the
+contamination ($ \mathcal{F} < 0.2 $), in which case v1 narrows to the theoretical
+taxonomy. The answer is **object- and composition-dependent, and the algebra says
+exactly how**:
+
+1. *The deceleration-relevant (mean/cumulated) object survives.* Under the
+   structurally motivated difference-dominant bracket, $ \mathcal{F} \ge 0.6 $
+   everywhere on the calibrated range, $ = 1 $ at $ \phi_u = \phi_\mu $, and $ > 1 $
+   when $ \phi_\mu > \phi_u $: the BGP-share expectation is *itself* a
+   level-times-difference moment, already small in the same way the Tornqvist one is —
+   replacing the level by the half-difference does not shrink again what was
+   difference-loaded to begin with. The $ > $ 80%-reduction trigger is **not** hit
+   anywhere on the grid, including the mixed-loading case (minimum 0.24).
+2. *The per-period cyclical signature is heavily damped.* The cycle-projection ratios
+   (C.8) are $ (1-\phi)/2 \in [0.05, 0.25] $ over the calibrated range — a 75–95%
+   reduction. This reconciles the naive level$ \to \Delta/2 $ intuition with finding 1.
+3. *The trigger condition is observable.* $ \mathcal{F} < 0.2 $ for the mean object
+   requires a near-pure level-loaded bracket ($ b_{\mathrm{dif}} \to 0 $, where
+   $ \mathcal{F} \to (1-\phi_u)/2 $). The composition $ b_{\mathrm{lev}}/b_{\mathrm{dif}} $
+   is an observable panel moment (project input-growth differentials on the level and
+   the change of CU), so the gate becomes an empirical check in Phase 3 data rather
+   than a free parameter.
+
+**Reconciliation with CQST App. C.1.** CQST report that Tornqvist weights barely
+change their adjusted series — consistent with finding 1 ($ \mathcal{F} \approx 1 $
+for the mean object under difference-dominant loading), while finding 2 explains why
+the change they do see is concentrated in cyclical wiggles rather than trend levels.
+Their result is therefore **not** evidence against the contamination channel: the
+component that survives Tornqvist weighting is precisely the cumulated component that
+drives slowdown rankings. This lemma is the early signal the Constitution asks for;
+the number is confirmed by HARN-05 in Phase 5 and consumed by the ZC-02 scope
+decision in Phase 6.
 
 ---
 
