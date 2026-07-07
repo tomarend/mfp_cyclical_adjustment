@@ -20,7 +20,7 @@ are ``cost_shares_exact`` evaluated at ``mu_bar``.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -34,6 +34,12 @@ __all__ = [
     "cross_cov_levels",
     "cov_level_diff",
     "cov_diff_diff",
+    "iv_plim",
+    "rho_perturbation_term",
+    "iv_bias",
+    "bias_by_case",
+    "tornqvist_contamination_expectation",
+    "tornqvist_survival_fraction",
 ]
 
 
@@ -77,6 +83,11 @@ class TheoryParams:
     sigma_dz: float = 0.01
     sigma_eta: float = 0.1
     sigma_nu: float = 0.05
+    # --- Plan 02-02 extensions (algebra_note.md Appendix B/E; extend, never rename) ---
+    B_bar: float = 0.01
+    b_lev: float = 0.0
+    b_dif: float = 0.5
+    phi_dz: float = 0.0
 
 
 def cost_shares_exact(mu_t, alpha_K_bar, alpha_L_bar, alpha_M_bar):
@@ -238,3 +249,230 @@ def cov_diff_diff(h, phi_a, phi_b, kappa, sigma_a, sigma_b):
     h = np.asarray(h)
     c = lambda lag: cross_cov_levels(lag, phi_a, phi_b, kappa, sigma_a, sigma_b)  # noqa: E731
     return 2.0 * c(h) - c(h + 1) - c(h - 1)
+
+
+# --------------------------------------------------------------------------
+# Lemma 2 — IV plim, per-period bias, estimand cases (algebra_note.md App. B)
+# --------------------------------------------------------------------------
+
+
+def _lambda_util(p: TheoryParams):
+    """Utilisation+effort loading ``lambda_U = alpha_K*b_K + alpha_L*b_E`` (Lemma 1)."""
+    return p.alpha_K_bar * p.b_K + p.alpha_L_bar * p.b_E
+
+
+def _c_gamma(p: TheoryParams):
+    """Contamination deflation coefficient ``c_gamma = gamma/(1+mu_bar)**2`` (L1.6)."""
+    return p.gamma / (1.0 + p.mu_bar) ** 2
+
+
+def _iv_denominator(p: TheoryParams):
+    """First-stage covariance ``Cov(z_{t-1}, dCU_t)``, Lemma 2, eq. (B.7).
+
+    Assembled from the Appendix-A moment kit with the explicit instrument lag
+    ``h = -1`` (``Cov(X_{t-1}, C_{u,t}) = C_XU(-1)`` for each z-side component
+    ``X``; Pitfall 3 — the lag is never implicit). Equals
+    ``beta_CU*phi_u*(phi_z*V_u + delta*C_0)``.
+    """
+    cov_zu = p.phi_z * cross_cov_levels(
+        -1, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u
+    ) + p.delta * cross_cov_levels(-1, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+    return p.beta_CU * cov_zu
+
+
+def iv_plim(params: TheoryParams, variant: str = "free"):
+    """Population 2SLS estimand of the CQST eq.-21 regression (Lemma 2).
+
+    ``variant="free"`` implements the closed form of algebra_note.md eq. (B.8):
+    ``Cov(z_{t-1}, y_t)/Cov(z_{t-1}, dCU_t)`` for the profit-level-adjusted
+    residual ``y_t = dZ_t + U_t - CONTAMINATION_t`` (eq. (B.2) — the note states
+    explicitly which adjusted residual the lemma analyses). Every moment is a
+    named Appendix-A kit call with the explicit instrument lag ``h = -1``
+    (``z_{t-1}`` vs time-``t`` regressand); the rho term uses the lag-1
+    technology-growth autocovariance ``C_dz(1)`` of eq. (B.4) and is identically
+    zero at the i.i.d. baseline ``phi_dz = 0`` (remark after (B.10)).
+
+    ``variant="convention"`` returns the fixed true-utilisation-loading
+    coefficient ``(alpha_K_bar*b_K + alpha_L_bar*b_E)/beta_CU`` (eq. (B.11)):
+    the researcher removes the utilisation component with a known loading, so
+    the convention residual bias is pure contamination (eq. (B.12)).
+
+    ``rho`` and ``delta`` are sensitivity parameters swept over ranges; they are
+    never inferred from the panel (Constitution 6).
+    """
+    if variant == "convention":
+        return _lambda_util(params) / params.beta_CU
+    if variant != "free":
+        raise ValueError(f"variant must be 'free' or 'convention', got {variant!r}")
+    p = params
+    # (B.6) numerator, term by term. Utilisation: Cov(X_{t-1}, dC_{u,t}), kit (A.4) at h=-1.
+    num_util = _lambda_util(p) * (
+        p.phi_z * cov_level_diff(-1, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u)
+        + p.delta * cov_level_diff(-1, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+    )
+    # Contamination: -c_gamma*B_bar*Cov(X_{t-1}, C_{mu,t}), kit (A.3) at h=-1.
+    num_contam = -_c_gamma(p) * p.B_bar * (
+        p.phi_z * cross_cov_levels(-1, p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu)
+        + p.delta * cross_cov_levels(-1, p.phi_mu, p.phi_mu, 1.0, p.sigma_mu, p.sigma_mu)
+    )
+    # Exclusion violation: rho*C_dz(1), kit (A.3) own-factor at h=1 (eq. (B.4)).
+    num_rho = p.rho * cross_cov_levels(1, p.phi_dz, p.phi_dz, 1.0, p.sigma_dz, p.sigma_dz)
+    return (num_util + num_contam + num_rho) / _iv_denominator(p)
+
+
+def rho_perturbation_term(params: TheoryParams):
+    """Additive exclusion-violation term of the IV plim (D-07), eq. (B.10).
+
+    Implements Lemma 2, eqs. (B.9)-(B.10) of algebra_note.md: because ``z`` is
+    linear in its components, ``iv_plim(rho) == iv_plim(rho=0) +
+    rho_perturbation_term(params)`` exactly, with the term equal to
+    ``rho*C_dz(1)/D = rho*phi_dz*sigma_dz**2/(1-phi_dz**2) / Cov(z_{t-1}, dCU_t)``.
+    At the i.i.d. baseline ``phi_dz = 0`` the term is identically zero: the
+    lag-1 instrument timing mechanically neutralises an i.i.d. exclusion
+    violation (remark after (B.10)). ``rho`` is a sensitivity parameter swept
+    over a range, never inferred from the panel (Constitution 6).
+    """
+    p = params
+    c_dz_1 = cross_cov_levels(1, p.phi_dz, p.phi_dz, 1.0, p.sigma_dz, p.sigma_dz)
+    return p.rho * c_dz_1 / _iv_denominator(p)
+
+
+def iv_bias(params: TheoryParams, variant: str = "free"):
+    """Per-period adjusted-TFP-growth bias vs planted dZ_t (D-06 headline object).
+
+    Implements Lemma 2, algebra_note.md eqs. (B.13)-(B.16), at the population
+    plim. Returns a dict with keys:
+
+    - ``"mean_bias"``: ``E[B_IV] = -c_gamma*C_0*(b_lev + b_dif*(1-phi_mu))``
+      (eq. (B.14)) — identical across variants, driven by the bracket's
+      *cyclical* loadings (the mean-bracket term drops since ``E[C_mu] = 0``;
+      only the margin-factor/bracket cross-moments survive).
+    - ``"cyclical_bias"``: ``Cov(B_IV, C_{u,t})`` (eqs. (B.15)-(B.16)) — the
+      systematic cyclical component that the cumulation corollary (Plan 02-04)
+      conditions on, driven by the *mean* bracket ``B_bar``.
+    """
+    p = params
+    mean_bias = -_c_gamma(p) * (
+        p.b_lev * cross_cov_levels(0, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+        + p.b_dif * cov_level_diff(0, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+    )
+    # Margin term of the cyclical bias: -c_gamma*B_bar*C_0 (both variants' shared piece).
+    contam_cyc = -_c_gamma(p) * p.B_bar * cross_cov_levels(
+        0, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u
+    )
+    if variant == "convention":
+        # (B.16): pure contamination — the survey-noise term is acyclical.
+        cyclical = contam_cyc
+    elif variant == "free":
+        # (B.15), general form: Cov(U_t, C_u) - Cov(CONTAM, C_u) - plim*Cov(dCU, C_u).
+        cyclical = (
+            _lambda_util(p) * cov_level_diff(0, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u)
+            + contam_cyc
+            - iv_plim(p, "free") * p.beta_CU * ar1_var(p.phi_u, p.sigma_u)
+        )
+    else:
+        raise ValueError(f"variant must be 'free' or 'convention', got {variant!r}")
+    return {"mean_bias": mean_bias, "cyclical_bias": cyclical}
+
+
+_CASE_CORNERS = {
+    "i": dict(kappa=0.99, delta=0.0, rho=0.0),
+    "ii": dict(kappa=0.0, delta=0.0, rho=0.0),
+    "iii": dict(kappa=0.5, delta=0.5, rho=0.0),
+}
+
+_CASE_LABELS = {
+    "i": "collinear/absorbed",
+    "ii": "convention bias",
+    "iii": "exclusion failure",
+}
+
+
+def bias_by_case(case: str, params: TheoryParams):
+    """Estimand-case dispatcher (Constitution 5 made executable; D-08).
+
+    Implements Lemma 2 §B.6 of algebra_note.md, evaluating the closed-form
+    biases (B.14)-(B.16) and plims (B.8)/(B.11) at the harness corner
+    semantics (design-doc harness tests 2-4):
+
+    - ``"i"`` — estimand case (i), collinear/absorbed: ``kappa = 0.99``,
+      ``delta = 0``. The free coefficient absorbs the margin loading; the
+      convention variant retains the gamma-proportional bias.
+    - ``"ii"`` — estimand case (ii), convention bias: ``kappa = 0``,
+      ``delta = 0``. The instrument is orthogonal to the margin; the residual
+      bias IS the contamination term.
+    - ``"iii"`` — estimand case (iii), exclusion failure: ``delta = 0.5``,
+      ``kappa = 0.5``. The instrument transmits the margin directly; the free
+      bias exceeds the convention bias by the delta-proportional term.
+
+    Never report cases (ii) or (iii) as "valid exclusion yet biased" without
+    the case name (Constitution 5). ``rho = 0`` at every corner (D-07); the
+    additive (B.10) term shifts the corners continuously in rho.
+    """
+    if case not in _CASE_CORNERS:
+        raise ValueError(f"case must be one of 'i', 'ii', 'iii'; got {case!r}")
+    corner = replace(params, **_CASE_CORNERS[case])
+    return {
+        "case": case,
+        "label": _CASE_LABELS[case],
+        "corner": dict(_CASE_CORNERS[case]),
+        "free": {**iv_bias(corner, "free"), "plim": iv_plim(corner, "free")},
+        "convention": {
+            **iv_bias(corner, "convention"),
+            "plim": iv_plim(corner, "convention"),
+        },
+    }
+
+
+# --------------------------------------------------------------------------
+# Lemma 3 — Tornqvist survival (algebra_note.md App. C)
+# --------------------------------------------------------------------------
+
+
+def tornqvist_contamination_expectation(params: TheoryParams):
+    """Expected contamination under two-year moving-average (Tornqvist) shares.
+
+    Implements Lemma 3, algebra_note.md eq. (C.6):
+    ``E[CONTAM_T] = (c_gamma*C_0/2)*(b_lev*(1-phi_u) + b_dif*(2-phi_u-phi_mu))``,
+    assembled from the Appendix-A kit — the level-difference moment (A.4) and
+    the difference-difference moment (A.5), both at ``h = 0`` — after the
+    level-to-half-difference replacement ``C_{mu,t} -> dC_{mu,t}/2`` of
+    eq. (C.5). Proportional to ``kappa`` (through ``C_0``) and to ``gamma``.
+    """
+    p = params
+    return 0.5 * _c_gamma(p) * (
+        p.b_lev * cov_level_diff(0, p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu)
+        + p.b_dif * cov_diff_diff(0, p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu)
+    )
+
+
+def tornqvist_survival_fraction(phi_u, phi_mu, kappa, gamma=None, b_lev=None, b_dif=None, **kwargs):
+    """Tornqvist survival fraction ``F = E[CONTAM_T]/E[CONTAM_BGP]`` (Lemma 3).
+
+    Implements algebra_note.md eq. (C.7) — the projection-weight choice HARN-05
+    measures (the ratio of mean, hence cumulated, contamination; see the
+    "Projection weight" paragraph of App. C.4):
+    ``F = (b_lev*(1-phi_u) + b_dif*(2-phi_u-phi_mu)) / (2*(b_lev + b_dif*(1-phi_mu)))``.
+
+    ``kappa`` and ``gamma`` are accepted per the D-14 export wording even
+    though both cancel to first order (App. C.4: ``gamma`` scales, and
+    ``kappa`` scales via ``C_0``, both expectations equally); the cancellation
+    is sympy-verified in ``check_tornqvist_expectation``. The returned array
+    broadcasts over all supplied parameter grids (D-15). Extra keyword
+    arguments (e.g. sigmas, which also cancel) are accepted and ignored.
+    ``b_lev``/``b_dif`` default to the ``TheoryParams`` values (App. E).
+    """
+    if b_lev is None:
+        b_lev = TheoryParams.b_lev
+    if b_dif is None:
+        b_dif = TheoryParams.b_dif
+    phi_u = np.asarray(phi_u, dtype=float)
+    phi_mu = np.asarray(phi_mu, dtype=float)
+    num = b_lev * (1.0 - phi_u) + b_dif * (2.0 - phi_u - phi_mu)
+    den = 2.0 * (b_lev + b_dif * (1.0 - phi_mu))
+    frac = num / den
+    # kappa/gamma cancel analytically (C.7) but participate in broadcasting.
+    frac = frac + 0.0 * np.asarray(kappa, dtype=float)
+    if gamma is not None:
+        frac = frac + 0.0 * np.asarray(gamma, dtype=float)
+    return frac

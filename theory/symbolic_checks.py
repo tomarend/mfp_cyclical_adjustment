@@ -1,4 +1,4 @@
-"""Sympy verification of Lemmas 0-1 and the moment kit (D-11, THRY-01).
+"""Sympy verification of Lemmas 0-3 and the moment kit (D-11, THRY-01/02).
 
 Sympy **verifies, never generates**: every check re-encodes BOTH sides
 independently — the hand-derived expression from ``theory/algebra_note.md``
@@ -265,3 +265,261 @@ def check_moment_kit():
                 float((2 * C(h) - C(h + 1) - C(h - 1)).subs(subs)),
                 f"cov_diff_diff h={h}",
             )
+
+
+# --------------------------------------------------------------------------
+# Lemma 2 / Lemma 3 machinery (Plan 02-02)
+#
+# A tiny symbolic covariance engine: random objects are linear combinations of
+# elementary zero-mean terms keyed by (process, time-index); the covariance
+# between two elementary terms is the Appendix-A moment written as a plain
+# sympy expression (never sympy.stats). The "expansion" side of every check is
+# built from the instrument/residual DEFINITIONS via this engine; the "note"
+# side re-encodes the hand-derived closed forms (B.x)/(C.x) independently.
+# Assumption B (algebra_note.md App. B.1) enters as the omission of the
+# quadratic term C_mu*B_tilde from all linear covariances (Gaussian third
+# moments vanish); its retained MEAN is handled separately in the bias checks.
+# --------------------------------------------------------------------------
+
+_L2_NAMES = (
+    "phi_u phi_mu kappa sigma_u sigma_mu gamma mu_bar B_bar b_lev b_dif "
+    "beta_CU phi_z delta rho phi_dz sigma_dz alpha_K alpha_L b_K b_E"
+)
+
+
+def _l2_symbols():
+    """Symbol table for the Lemma-2/3 checks, keyed by TheoryParams-style names."""
+    syms = sp.symbols(_L2_NAMES, real=True)
+    return dict(zip(_L2_NAMES.split(), syms))
+
+
+def _cov_elem(k1, k2, S):
+    """Cov of two elementary terms (process, time). Appendix-A moments as symbols."""
+    (f1, t1), (f2, t2) = k1, k2
+    h = t1 - t2
+    phis = {"u": S["phi_u"], "m": S["phi_mu"], "dz": S["phi_dz"]}
+    sigs = {"u": S["sigma_u"], "m": S["sigma_mu"], "dz": S["sigma_dz"]}
+    if f1 in ("u", "m") and f2 in ("u", "m"):
+        kap = sp.Integer(1) if f1 == f2 else S["kappa"]
+        c0 = kap * sigs[f1] * sigs[f2] / (1 - phis[f1] * phis[f2])  # (A.2)
+        return phis[f1] ** max(h, 0) * phis[f2] ** max(-h, 0) * c0  # (A.3)
+    if f1 == f2 == "dz":  # (B.4): AR(1) technology growth
+        return phis["dz"] ** abs(h) * sigs["dz"] ** 2 / (1 - phis["dz"] ** 2)
+    return sp.Integer(0)  # eta, nu, eps_B: white, mutually orthogonal, or cross-process
+
+
+def _cov_lc(lc1, lc2, S):
+    """Bilinear covariance of two linear combinations {elementary_key: coeff}."""
+    return sp.expand(
+        sum(c1 * c2 * _cov_elem(k1, k2, S) for k1, c1 in lc1.items() for k2, c2 in lc2.items())
+    )
+
+
+def _l2_pieces(S):
+    """Shared Lemma-2 objects: definitions (engine side) and note closed forms."""
+    lam_U = S["alpha_K"] * S["b_K"] + S["alpha_L"] * S["b_E"]
+    c_g = S["gamma"] / (1 + S["mu_bar"]) ** 2
+    # Definitions (z_{t-1}, y_t linear part, dCU_t) — the expansion side.
+    z_lag = {("u", -1): S["phi_z"], ("m", -1): S["delta"], ("dz", -1): S["rho"]}
+    y_lin = {
+        ("dz", 0): sp.Integer(1),
+        ("u", 0): lam_U,
+        ("u", -1): -lam_U,
+        ("m", 0): -c_g * S["B_bar"],
+    }
+    dcu = {("u", 0): S["beta_CU"]}
+    # Bracket cyclical part B_tilde = b_lev*C_u + b_dif*dC_u (B.3).
+    bracket = {("u", 0): S["b_lev"] + S["b_dif"], ("u", -1): -S["b_dif"]}
+    # Note closed forms (B.6)-(B.8), typed independently from the hand derivation.
+    V_u = S["sigma_u"] ** 2 / (1 - S["phi_u"] ** 2)
+    V_m = S["sigma_mu"] ** 2 / (1 - S["phi_mu"] ** 2)
+    C0 = S["kappa"] * S["sigma_u"] * S["sigma_mu"] / (1 - S["phi_u"] * S["phi_mu"])
+    C_dz1 = S["phi_dz"] * S["sigma_dz"] ** 2 / (1 - S["phi_dz"] ** 2)
+    num_note = (
+        -lam_U * (1 - S["phi_u"]) * (S["phi_z"] * V_u + S["delta"] * C0)
+        - c_g * S["B_bar"] * S["phi_mu"] * (S["phi_z"] * C0 + S["delta"] * V_m)
+        + S["rho"] * C_dz1
+    )
+    den_note = S["beta_CU"] * S["phi_u"] * (S["phi_z"] * V_u + S["delta"] * C0)
+    return {
+        "lam_U": lam_U,
+        "c_g": c_g,
+        "z_lag": z_lag,
+        "y_lin": y_lin,
+        "dcu": dcu,
+        "bracket": bracket,
+        "V_u": V_u,
+        "V_m": V_m,
+        "C0": C0,
+        "C_dz1": C_dz1,
+        "num_note": num_note,
+        "den_note": den_note,
+    }
+
+
+def _l2_args(S):
+    """Fixed lambdify argument order for the Lemma-2/3 numeric cross-checks."""
+    return tuple(S[n] for n in _L2_NAMES.split())
+
+
+def _l2_vals(p):
+    """TheoryParams -> numeric tuple matching _l2_args (alpha_K/alpha_L = *_bar)."""
+    return (
+        p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu, p.gamma, p.mu_bar,
+        p.B_bar, p.b_lev, p.b_dif, p.beta_CU, p.phi_z, p.delta, p.rho,
+        p.phi_dz, p.sigma_dz, p.alpha_K_bar, p.alpha_L_bar, p.b_K, p.b_E,
+    )
+
+
+# Three fixed Lemma-2/3 parameter points (TheoryParams overrides): one at the
+# kappa = 0 corner exactly and one at the delta = 0.5 harness corner — where
+# numeric checks are least informative and symbolic equality does the work —
+# plus one sign-general point (gamma < 0, unequal persistences, live rho).
+_L2_POINTS = [
+    dict(kappa=0.0, delta=0.0, rho=0.3, phi_dz=0.4),
+    dict(kappa=0.5, delta=0.5, rho=0.0, phi_dz=0.0),
+    dict(
+        kappa=0.99, delta=-0.2, rho=-0.3, phi_dz=0.6,
+        phi_u=0.5, phi_mu=0.9, gamma=-0.1, b_lev=0.2,
+    ),
+]
+
+
+def check_iv_plim():
+    """Lemma 2 (B.5)-(B.8): hand-derived plim == term-by-term Cov expansion.
+
+    The expansion side is built from the instrument and Lemma-1/(B.2)
+    definitions via the covariance engine; the note side is the (B.6)-(B.8)
+    closed forms. Also verifies the (B.14)-(B.15) bias moments (including the
+    hand-simplified delta=0 display of (B.15)) and numerically cross-checks
+    ``equations.iv_plim``/``equations.iv_bias`` at the three fixed points.
+    """
+    S = _l2_symbols()
+    P = _l2_pieces(S)
+
+    num_exp = _cov_lc(P["z_lag"], P["y_lin"], S)
+    den_exp = _cov_lc(P["z_lag"], P["dcu"], S)
+    _assert_zero(num_exp - P["num_note"], "IV plim numerator (B.6)")
+    _assert_zero(den_exp - P["den_note"], "IV plim denominator (B.7)")
+    _assert_zero(
+        sp.cancel(num_exp / den_exp - P["num_note"] / P["den_note"]), "IV plim ratio (B.8)"
+    )
+
+    # (B.14): mean bias = -E[CONTAM] = -c_g * Cov(C_mu, B_tilde).
+    mean_exp = -P["c_g"] * _cov_lc({("m", 0): sp.Integer(1)}, P["bracket"], S)
+    mean_note = -P["c_g"] * P["C0"] * (S["b_lev"] + S["b_dif"] * (1 - S["phi_mu"]))
+    _assert_zero(mean_exp - mean_note, "mean bias (B.14)")
+
+    # (B.15) general form: Cov(U, C_u) - Cov(CONTAM, C_u) - plim*Cov(dCU, C_u).
+    plim = P["num_note"] / P["den_note"]
+    cyc_general = (
+        P["lam_U"] * _cov_lc({("u", 0): sp.Integer(1) , ("u", -1): sp.Integer(-1)}, {("u", 0): sp.Integer(1)}, S)
+        - P["c_g"] * S["B_bar"] * _cov_lc({("m", 0): sp.Integer(1)}, {("u", 0): sp.Integer(1)}, S)
+        - plim * S["beta_CU"] * P["V_u"]
+    )
+    # Hand-simplified delta = 0 display of (B.15).
+    cyc_d0_note = (
+        P["lam_U"] * S["sigma_u"] ** 2 / S["phi_u"]
+        + P["c_g"] * S["B_bar"] * P["C0"] * (S["phi_mu"] - S["phi_u"]) / S["phi_u"]
+        - S["rho"] * P["C_dz1"] / (S["phi_u"] * S["phi_z"])
+    )
+    _assert_zero(sp.simplify(cyc_general.subs(S["delta"], 0) - cyc_d0_note), "cyclical bias at delta=0 (B.15)")
+
+    # Numeric cross-checks: note forms vs theory.equations at the fixed points.
+    args = _l2_args(S)
+    f_plim = sp.lambdify(args, plim, "math")
+    f_mean = sp.lambdify(args, mean_note, "math")
+    f_cyc = sp.lambdify(args, cyc_general, "math")
+    for pt in _L2_POINTS:
+        p = equations.TheoryParams(**pt)
+        v = _l2_vals(p)
+        _assert_close(equations.iv_plim(p, "free"), f_plim(*v), f"iv_plim free {pt}")
+        _assert_close(
+            equations.iv_plim(p, "convention"),
+            (p.alpha_K_bar * p.b_K + p.alpha_L_bar * p.b_E) / p.beta_CU,
+            f"iv_plim convention {pt}",
+        )
+        got = equations.iv_bias(p, "free")
+        _assert_close(got["mean_bias"], f_mean(*v), f"iv_bias free mean {pt}")
+        _assert_close(got["cyclical_bias"], f_cyc(*v), f"iv_bias free cyclical {pt}")
+        got_c = equations.iv_bias(p, "convention")
+        _assert_close(got_c["mean_bias"], f_mean(*v), f"iv_bias conv mean {pt}")
+
+
+def check_rho_additivity():
+    """Lemma 2 (B.9)-(B.10): the plim is exactly linear in rho (D-07).
+
+    Symbolically: the numerator is linear in rho with coefficient C_dz(1), the
+    denominator is rho-free, and ``plim(rho) - plim(0) == rho*C_dz(1)/D``.
+    Numerically: ``equations.iv_plim - iv_plim(rho=0) == rho_perturbation_term``
+    at the fixed points, and the term vanishes identically at phi_dz = 0 (the
+    lag-1-timing neutralisation remark after (B.10)).
+    """
+    S = _l2_symbols()
+    P = _l2_pieces(S)
+    plim = P["num_note"] / P["den_note"]
+
+    assert sp.diff(P["den_note"], S["rho"]) == 0, "denominator (B.7) must be rho-free"
+    _assert_zero(sp.diff(plim, S["rho"], 2), "plim linear in rho (B.9)")
+    _assert_zero(
+        sp.simplify(plim - plim.subs(S["rho"], 0) - S["rho"] * P["C_dz1"] / P["den_note"]),
+        "additive rho decomposition (B.9)-(B.10)",
+    )
+
+    from dataclasses import replace
+
+    for pt in _L2_POINTS:
+        p = equations.TheoryParams(**pt)
+        lhs = equations.iv_plim(p, "free") - equations.iv_plim(replace(p, rho=0.0), "free")
+        _assert_close(lhs, equations.rho_perturbation_term(p), f"rho additivity {pt}")
+    # i.i.d. baseline: phi_dz = 0 => the perturbation term is exactly zero.
+    p0 = equations.TheoryParams(rho=0.3, phi_dz=0.0)
+    _assert_close(equations.rho_perturbation_term(p0), 0.0, "rho term at phi_dz=0")
+
+
+def check_tornqvist_expectation():
+    """Lemma 3 (C.6)-(C.7): Tornqvist expectation and survival fraction.
+
+    The expansion side evaluates ``E[(gamma*dC_mu/2/(1+mu_bar)**2)*B_tilde]``
+    with the covariance engine (the level-to-half-difference replacement of
+    (C.5)); the note side is the (C.6) closed form. The survival fraction is
+    verified equal to (C.7) and symbolically independent of BOTH gamma and
+    kappa (first order) — the cancellation claim of App. C.4. Numeric
+    cross-checks hit ``equations.tornqvist_contamination_expectation`` and
+    ``equations.tornqvist_survival_fraction`` at the three fixed points.
+    """
+    S = _l2_symbols()
+    P = _l2_pieces(S)
+
+    delta_cmu = {("m", 0): sp.Integer(1), ("m", -1): sp.Integer(-1)}
+    et_exp = (P["c_g"] / 2) * _cov_lc(delta_cmu, P["bracket"], S)
+    et_note = (P["c_g"] * P["C0"] / 2) * (
+        S["b_lev"] * (1 - S["phi_u"]) + S["b_dif"] * (2 - S["phi_u"] - S["phi_mu"])
+    )
+    _assert_zero(sp.simplify(et_exp - et_note), "Tornqvist expectation (C.6)")
+
+    e_bgp_exp = P["c_g"] * _cov_lc({("m", 0): sp.Integer(1)}, P["bracket"], S)
+    frac = sp.simplify(et_exp / e_bgp_exp)
+    frac_note = (
+        S["b_lev"] * (1 - S["phi_u"]) + S["b_dif"] * (2 - S["phi_u"] - S["phi_mu"])
+    ) / (2 * (S["b_lev"] + S["b_dif"] * (1 - S["phi_mu"])))
+    _assert_zero(sp.simplify(frac - frac_note), "survival fraction (C.7)")
+    _assert_zero(sp.diff(frac, S["gamma"]), "survival fraction independent of gamma (C.7)")
+    _assert_zero(sp.diff(frac, S["kappa"]), "survival fraction independent of kappa (C.7)")
+
+    args = _l2_args(S)
+    f_et = sp.lambdify(args, et_note, "math")
+    f_frac = sp.lambdify(args, frac_note, "math")
+    for pt in _L2_POINTS:
+        p = equations.TheoryParams(**pt)
+        v = _l2_vals(p)
+        _assert_close(
+            equations.tornqvist_contamination_expectation(p), f_et(*v), f"E[CONTAM_T] {pt}"
+        )
+        _assert_close(
+            equations.tornqvist_survival_fraction(
+                p.phi_u, p.phi_mu, p.kappa, gamma=p.gamma, b_lev=p.b_lev, b_dif=p.b_dif
+            ),
+            f_frac(*v),
+            f"survival fraction {pt}",
+        )

@@ -8,6 +8,7 @@ tests/test_theory_import_purity.py). Source of truth: theory/algebra_note.md.
 from .equations import (
     TheoryParams,
     ar1_var,
+    bias_by_case,
     contamination_exact,
     contamination_linear,
     cost_shares_exact,
@@ -15,11 +16,17 @@ from .equations import (
     cov_diff_diff,
     cov_level_diff,
     cross_cov_levels,
+    iv_bias,
+    iv_plim,
+    rho_perturbation_term,
+    tornqvist_contamination_expectation,
+    tornqvist_survival_fraction,
 )
 
 __all__ = [
     "TheoryParams",
     "ar1_var",
+    "bias_by_case",
     "contamination_exact",
     "contamination_linear",
     "cost_shares_exact",
@@ -27,4 +34,9 @@ __all__ = [
     "cov_diff_diff",
     "cov_level_diff",
     "cross_cov_levels",
+    "iv_bias",
+    "iv_plim",
+    "rho_perturbation_term",
+    "tornqvist_contamination_expectation",
+    "tornqvist_survival_fraction",
 ]
