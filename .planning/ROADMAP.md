@@ -44,7 +44,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 4 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Foundations: sympy + import-purity gate, Lemma 0 (measurement convention), Lemma 1 (decomposition), moment kit
+- [x] 02-01-PLAN.md — Foundations: sympy + import-purity gate, Lemma 0 (measurement convention), Lemma 1 (decomposition), moment kit
 - [ ] 02-02-PLAN.md — Lemma 2 (IV plim, cases i/ii/iii, rho term) + Lemma 3 (Tornqvist survival) in note and equations.py
 - [ ] 02-03-PLAN.md — Lemma 4 (SSM steady-state pseudo-true bias): Riccati gain, filter weights, bias, limit tests
 - [ ] 02-04-PLAN.md — Proposition 1 (regions) + Corollary 1, classify() + public API, git-gate verification

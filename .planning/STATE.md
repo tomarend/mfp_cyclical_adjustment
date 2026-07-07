@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Phase 2 context gathered
-last_updated: "2026-07-07T13:44:14.984Z"
-last_activity: 2026-07-03
+status: executing
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-07-07T19:12:24.690Z"
+last_activity: 2026-07-07
 progress:
   total_phases: 6
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 7
+  completed_plans: 4
   percent: 0
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-07-03)
 
 **Core value:** Establish — analytically first, quantitatively second — when agreement between cyclical-adjustment methods corroborates the truth versus when they agree because they share a bias, and whether that contamination is large enough on real data to reorder the productivity-slowdown ranking.
-**Current focus:** Phase 01 — reproducibility-spine-data-provenance
+**Current focus:** Phase 02 — theory-algebra-note-executable-equations
 
 ## Current Position
 
-Phase: 2
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-07-03
+Phase: 02 (theory-algebra-note-executable-equations) — EXECUTING
+Plan: 2 of 4
+Status: Ready to execute
+Last activity: 2026-07-07
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -55,6 +55,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P01 | 3 | 2 tasks | 24 files |
 | Phase 01 P02 | 5 | 3 tasks | 10 files |
 | Phase 01 P03 | 55 | 4 tasks | 16 files |
+| Phase 02 P01 | 285 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -69,6 +70,9 @@ Recent decisions affecting current work:
 - [Phase 01]: REPRO spine locked: single get_rng(name) via blake2b + reorder-safe SeedSequence([name_hash, master_seed]); frozen YAML Config; per-run provenance sidecar; python -m repro.entry. Enforced by a source-tree choke-point test.
 - [Phase 01]: DATA: NLD staged from the CQST-bundled Dec-2021 EU KLEMS .dta (NL is in the bundle); all six EU KLEMS countries share one vintage — no drift
 - [Phase 01]: DATA: added pyreadstat (bundle .dta are Stata v110, unreadable by pandas.read_stata); OECD PDB via current DSD_PDB@DF_PDB v2.0 flow (legacy DF_PDB_ISIC4_I4 archived)
+- [Phase 02]: dCU convention resolved: dCU_t = beta_CU*C_u,t + nu_t (design-doc simulation approximation) so the Phase-4 identity test is exact; CQST eq. 18 cited as motivation
+- [Phase 02]: Lemma-1 sign corrected: the design doc's own definitions imply measured_MFP = dZ + U + HALL - CONTAMINATION (minus); CONTAMINATION definition and (L1.6) closed form kept verbatim, boxed remark documents the fix
+- [Phase 02]: First-order cancellation flagged for Plan 02-02: HALL_t - CONTAM_t = [mu_bar/(1+mu_bar)]*B_t + O(gamma^2) - the IV-plim lemma must state which adjusted residual it analyses
 
 ### Pending Todos
 
@@ -82,6 +86,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T13:44:14.976Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-theory-algebra-note-executable-equations/02-CONTEXT.md
+Last session: 2026-07-07T19:12:08.423Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None
