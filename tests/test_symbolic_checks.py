@@ -6,7 +6,9 @@ verification individually. All derivation content lives in the algebra note
 sympy verifies, never generates.
 """
 
-from theory import symbolic_checks
+import numpy as np
+
+from theory import equations, symbolic_checks
 
 
 def test_share_linearisation():
@@ -37,3 +39,26 @@ def test_measured_mfp_decomposition():
 def test_moment_kit():
     """Appendix A (A.1)-(A.5): moments satisfy the defining stationarity recursions."""
     symbolic_checks.check_moment_kit()
+
+
+def test_iv_plim():
+    """Lemma 2 (B.8): hand-derived plim equals the term-by-term Cov expansion."""
+    symbolic_checks.check_iv_plim()
+
+
+def test_rho_additivity():
+    """Lemma 2 (B.9)-(B.10): plim is exactly linear in rho with the C_dz(1)/D coefficient."""
+    symbolic_checks.check_rho_additivity()
+
+
+def test_tornqvist_expectation():
+    """Lemma 3 (C.6)-(C.7): E[CONTAM_T] matches the moment kit; F is gamma/kappa-free."""
+    symbolic_checks.check_tornqvist_expectation()
+
+
+def test_tornqvist_survival_fraction_broadcast():
+    """D-15: the survival fraction broadcasts over parameter grids in one call."""
+    f = equations.tornqvist_survival_fraction(
+        phi_u=np.linspace(0.5, 0.9, 5), phi_mu=0.7, kappa=0.5
+    )
+    assert np.shape(f) == (5,)
