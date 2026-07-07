@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-01-PLAN.md
-last_updated: "2026-07-07T19:12:24.690Z"
+stopped_at: Completed 02-02-PLAN.md
+last_updated: "2026-07-07T19:43:26.496Z"
 last_activity: 2026-07-07
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 7
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-07-03)
 ## Current Position
 
 Phase: 02 (theory-algebra-note-executable-equations) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-07-07
 
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P02 | 5 | 3 tasks | 10 files |
 | Phase 01 P03 | 55 | 4 tasks | 16 files |
 | Phase 02 P01 | 285 min | 3 tasks | 8 files |
+| Phase 02 P02 | 27 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -73,6 +74,10 @@ Recent decisions affecting current work:
 - [Phase 02]: dCU convention resolved: dCU_t = beta_CU*C_u,t + nu_t (design-doc simulation approximation) so the Phase-4 identity test is exact; CQST eq. 18 cited as motivation
 - [Phase 02]: Lemma-1 sign corrected: the design doc's own definitions imply measured_MFP = dZ + U + HALL - CONTAMINATION (minus); CONTAMINATION definition and (L1.6) closed form kept verbatim, boxed remark documents the fix
 - [Phase 02]: First-order cancellation flagged for Plan 02-02: HALL_t - CONTAM_t = [mu_bar/(1+mu_bar)]*B_t + O(gamma^2) - the IV-plim lemma must state which adjusted residual it analyses
+- [Phase 02]: Lemma 2 analyses the profit-level-adjusted residual y = dZ + U - CONTAM; Phase-4/5 pipeline MUST include the profit-level (Hall-wedge) step or the harness null test breaks
+- [Phase 02]: rho exclusion channel is identically zero under i.i.d. dZ with the lag-1 instrument; phi_dz AR(1) generalisation added (default 0) so the D-07 term is rho*phi_dz*sigma_dz^2/(1-phi_dz^2)/D
+- [Phase 02]: E_tornqvist scope gate NOT triggered on the algebra: mean/cumulated contamination survives Tornqvist (F >= 0.6, difference-loaded bracket); cyclical signature damped by (1-phi)/2; trigger requires near-pure level-loaded bracket - observable in Phase-3 data
+- [Phase 02]: HARN-05 contract pinned: assert the MEAN contamination ratio at interior kappa=0.5; at the kappa=0 corner both means vanish and the margin-projection ratio (1-phi_mu)/2 is the measurable object
 
 ### Pending Todos
 
@@ -86,6 +91,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T19:12:08.423Z
-Stopped at: Completed 02-01-PLAN.md
+Last session: 2026-07-07T19:43:11.200Z
+Stopped at: Completed 02-02-PLAN.md
 Resume file: None

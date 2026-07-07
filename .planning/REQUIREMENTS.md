@@ -25,7 +25,7 @@ Requirements for the Deliverable-0 milestone. Each maps to a roadmap phase.
 ### Theory (algebra before simulation)
 
 - [x] **THRY-01**: A two-page algebra note derives each estimator's bias relative to planted technology in the stripped-down two-factor model (`theory/algebra_note.md`/`.tex`)
-- [ ] **THRY-02**: The note states the region proposition classifying (kappa, gamma, delta, rho, capital intensity) into same-signed-bias, opposite-signed-bias, and MSE-dominance regions, with the estimand cases (i/ii/iii) named
+- [x] **THRY-02**: The note states the region proposition classifying (kappa, gamma, delta, rho, capital intensity) into same-signed-bias, opposite-signed-bias, and MSE-dominance regions, with the estimand cases (i/ii/iii) named
 - [x] **THRY-03**: The closed-form cost-share, contamination, and bias-by-case expressions are extracted into an executable `theory/equations.py` imported by the DGP, estimators, and harness (structurally enforces algebra-before-simulation)
 
 ### Deliverable 0a — Overlap Check (real data)
@@ -122,7 +122,7 @@ Which phases cover which requirements. Populated during roadmap creation.
 | DATA-03 | Phase 1 | Complete |
 | DATA-04 | Phase 1 | Complete |
 | THRY-01 | Phase 2 | Complete |
-| THRY-02 | Phase 2 | Pending |
+| THRY-02 | Phase 2 | Complete |
 | THRY-03 | Phase 2 | Complete |
 | OVLP-01 | Phase 3 | Pending |
 | OVLP-02 | Phase 3 | Pending |
