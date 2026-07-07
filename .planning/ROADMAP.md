@@ -41,7 +41,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. The note states the region proposition classifying (kappa, gamma, delta, rho, capital intensity) into same-signed-bias, opposite-signed-bias, and MSE-dominance regions, naming estimand cases (i)/(ii)/(iii)
   3. `theory/equations.py` executes the closed-form cost-share, contamination-term, and bias-by-case expressions, importable with zero dependency on `dgp/` or `estimators/`
   4. Git history shows the algebra note and `equations.py` committed before any `dgp/` or `estimators/` module exists — the algebra-before-simulation gate is structurally, not just procedurally, satisfied
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Foundations: sympy + import-purity gate, Lemma 0 (measurement convention), Lemma 1 (decomposition), moment kit
+- [ ] 02-02-PLAN.md — Lemma 2 (IV plim, cases i/ii/iii, rho term) + Lemma 3 (Tornqvist survival) in note and equations.py
+- [ ] 02-03-PLAN.md — Lemma 4 (SSM steady-state pseudo-true bias): Riccati gain, filter weights, bias, limit tests
+- [ ] 02-04-PLAN.md — Proposition 1 (regions) + Corollary 1, classify() + public API, git-gate verification
 
 ### Phase 3: Real-Data Gates — Deliverable 0a + 0b
 **Goal**: Real KLEMS/OECD/CQST data shows whether the contamination channel is empirically material — before any simulation is built. This track has no DGP/estimator dependency and can proceed as soon as data (Phase 1) and the contamination formula (Phase 2) exist.
@@ -97,7 +103,7 @@ Note: Phase 3 (real-data gates) has no code dependency on Phase 4/5 (the simulat
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Reproducibility Spine + Data Provenance | 0/TBD | Not started | - |
-| 2. Theory — Algebra Note + Executable Equations | 0/TBD | Not started | - |
+| 2. Theory — Algebra Note + Executable Equations | 0/4 | Not started | - |
 | 3. Real-Data Gates — Deliverable 0a + 0b | 0/TBD | Not started | - |
 | 4. Minimal Structural DGP | 0/TBD | Not started | - |
 | 5. Estimators + Harness Rig | 0/TBD | Not started | - |
