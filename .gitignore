@@ -1,5 +1,23 @@
 # Python
+.venv/
 __pycache__/
+*.pyc
+.env
+.DS_Store
+
+# data
+data/raw/
+data/interim/
+*.csv
+*.parquet
+*.xlsx
+
+# notebooks
+.ipynb_checkpoints/
+
+# outputs
+outputs/
+figures/__pycache__/
 *.pyc
 .venv/
 .pytest_cache/
