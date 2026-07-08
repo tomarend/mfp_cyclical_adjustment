@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-07-08T10:32:47.031Z"
+status: verifying
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-07-08T10:48:46.583Z"
 last_activity: 2026-07-08
 progress:
   total_phases: 6
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-07-03)
 
 Phase: 02 (theory-algebra-note-executable-equations) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-07-08
 
 Progress: [░░░░░░░░░░] 0%
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P01 | 285 min | 3 tasks | 8 files |
 | Phase 02 P02 | 27 min | 3 tasks | 5 files |
 | Phase 02 P03 | 3min | 2 tasks | 3 files |
+| Phase 02 P04 | 14min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Recent decisions affecting current work:
 - [Phase 02]: HARN-05 contract pinned: assert the MEAN contamination ratio at interior kappa=0.5; at the kappa=0 corner both means vanish and the margin-projection ratio (1-phi_mu)/2 is the measurable object
 - [Phase 02]: Lemma 4 (SSM pseudo-true bias) generalises the design doc's schematic H=[1,1,0] to H=[1,lambda_U,-lambda_U], reconstructing U_t's difference-loading on C_u,t exactly via the AR(2) companion lag; proves E[B^SSM]=E[B^IV] exactly via a unit-DC-gain filter identity
 - [Phase 02]: SSM null-limit test corrected: only the MEAN bias nulls exactly at gamma=kappa=rho=delta=0 (unit-DC-gain identity); cyclical bias retains a small, structurally-inevitable trend-vs-cycle leakage residual, paralleling Lemma 2's own finding for the IV estimator
+- [Phase 02]: Region proposition's sign_product is defined on the mean bias (identical between IV/SSM per Lemma 4a); it never returns -1 for this model class -- collusion in the mean/cumulation object is structural, not parametric (Proposition 1a).
+- [Phase 02]: dominance_ratio composes iv_bias/ssm_pseudo_true_bias/iv_asymptotic_variance on the mean object; reduces to 1+AVar_IV/(T*mean_bias^2) -- IV cannot show MSE-dominance on this partial (SSM-variance-deferred) metric (Proposition 1c, D-04).
 
 ### Pending Todos
 
@@ -94,6 +97,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-08T10:32:47.026Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-07-08T10:48:46.579Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None

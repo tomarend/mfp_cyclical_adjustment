@@ -47,7 +47,7 @@ Plans:
 - [x] 02-01-PLAN.md — Foundations: sympy + import-purity gate, Lemma 0 (measurement convention), Lemma 1 (decomposition), moment kit
 - [x] 02-02-PLAN.md — Lemma 2 (IV plim, cases i/ii/iii, rho term) + Lemma 3 (Tornqvist survival) in note and equations.py
 - [x] 02-03-PLAN.md — Lemma 4 (SSM steady-state pseudo-true bias): Riccati gain, filter weights, bias, limit tests
-- [ ] 02-04-PLAN.md — Proposition 1 (regions) + Corollary 1, classify() + public API, git-gate verification
+- [x] 02-04-PLAN.md — Proposition 1 (regions) + Corollary 1, classify() + public API, git-gate verification
 
 ### Phase 3: Real-Data Gates — Deliverable 0a + 0b
 **Goal**: Real KLEMS/OECD/CQST data shows whether the contamination channel is empirically material — before any simulation is built. This track has no DGP/estimator dependency and can proceed as soon as data (Phase 1) and the contamination formula (Phase 2) exist.
