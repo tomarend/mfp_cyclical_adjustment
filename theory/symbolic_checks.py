@@ -523,3 +523,53 @@ def check_tornqvist_expectation():
             f_frac(*v),
             f"survival fraction {pt}",
         )
+
+
+def check_iv_avar():
+    """Section 1 (eq. 1.2): textbook just-identified 2SLS AVar in population-moment
+    form, sigma_eps^2*E[z_{t-1}^2]/Cov(z_{t-1}, dCU_t)^2 (Hayashi ch.3/Wooldridge
+    ch.5 -- cited, not re-derived, per RESEARCH Don't-Hand-Roll).
+
+    The expansion side re-types the same population-moment assembly
+    ``theory.equations.iv_asymptotic_variance`` implements (Var/Cov objects
+    from the Appendix-A kit plus the noise scales sigma_eta/sigma_nu) as an
+    independent sympy expression; lambdify numeric agreement at the three
+    fixed Lemma-2/3 points, both with and without the T finite-sample scale.
+    """
+    S = _l2_symbols()
+    sigma_nu, sigma_eta = sp.symbols("sigma_nu sigma_eta", positive=True)
+
+    lam_U = S["alpha_K"] * S["b_K"] + S["alpha_L"] * S["b_E"]
+    V_u = S["sigma_u"] ** 2 / (1 - S["phi_u"] ** 2)
+    V_mu = S["sigma_mu"] ** 2 / (1 - S["phi_mu"] ** 2)
+    V_dz = S["sigma_dz"] ** 2 / (1 - S["phi_dz"] ** 2)
+    C0 = S["kappa"] * S["sigma_u"] * S["sigma_mu"] / (1 - S["phi_u"] * S["phi_mu"])
+    var_dcu_cyc = 2 * V_u * (1 - S["phi_u"])  # Var(Delta C_u), own-factor (A.5) h=0
+    cov_cu_dcu = V_u * (1 - S["phi_u"])  # Cov(C_u, Delta C_u), own-factor (A.4) h=0
+
+    var_y_lin = V_dz + lam_U ** 2 * var_dcu_cyc
+    cov_y_dcu = lam_U * S["beta_CU"] * cov_cu_dcu
+    var_dcu = S["beta_CU"] ** 2 * V_u + sigma_nu ** 2
+    sigma_eps2 = var_y_lin - cov_y_dcu ** 2 / var_dcu
+
+    var_z = (
+        S["phi_z"] ** 2 * V_u
+        + S["delta"] ** 2 * V_mu
+        + 2 * S["phi_z"] * S["delta"] * C0
+        + S["rho"] ** 2 * V_dz
+        + sigma_eta ** 2
+    )
+    D = S["beta_CU"] * S["phi_u"] * (S["phi_z"] * V_u + S["delta"] * C0)
+    avar_note = sigma_eps2 * var_z / D ** 2
+
+    args = _l2_args(S) + (sigma_nu, sigma_eta)
+    f_avar = sp.lambdify(args, avar_note, "math")
+    for pt in _L2_POINTS:
+        p = equations.TheoryParams(**pt)
+        v = _l2_vals(p) + (p.sigma_nu, p.sigma_eta)
+        _assert_close(equations.iv_asymptotic_variance(p), f_avar(*v), f"iv_asymptotic_variance {pt}")
+        _assert_close(
+            equations.iv_asymptotic_variance(p, T=7),
+            f_avar(*v) / 7.0,
+            f"iv_asymptotic_variance/T {pt}",
+        )

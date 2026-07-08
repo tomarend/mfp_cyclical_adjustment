@@ -62,3 +62,9 @@ def test_tornqvist_survival_fraction_broadcast():
         phi_u=np.linspace(0.5, 0.9, 5), phi_mu=0.7, kappa=0.5
     )
     assert np.shape(f) == (5,)
+
+
+def test_iv_avar():
+    """Section 1 (eq. 1.2): iv_asymptotic_variance matches the population-moment
+    2SLS AVar formula (Hayashi ch.3/Wooldridge ch.5), independently re-typed."""
+    symbolic_checks.check_iv_avar()

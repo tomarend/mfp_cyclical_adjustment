@@ -44,6 +44,8 @@ __all__ = [
     "steady_state_kalman",
     "ssm_filter_weights",
     "ssm_pseudo_true_bias",
+    "iv_asymptotic_variance",
+    "classify",
 ]
 
 
@@ -652,3 +654,148 @@ def ssm_pseudo_true_bias(params: TheoryParams):
         point = TheoryParams(**{name: flat[name][i].item() for name in field_names})
         mean_out[i], cyc_out[i] = _ssm_bias_scalar(point)
     return {"mean_bias": mean_out.reshape(shape), "cyclical_bias": cyc_out.reshape(shape)}
+
+
+# --------------------------------------------------------------------------
+# Section 1 — Proposition 1 made executable (algebra_note.md, Plan 02-04)
+# --------------------------------------------------------------------------
+
+
+def iv_asymptotic_variance(params: TheoryParams, T: int | float | None = None):
+    """Textbook just-identified 2SLS asymptotic variance (Section 1, eq. 1.2).
+
+    Implements the population-moment form ``sigma_eps**2 * E[z_{t-1}**2] /
+    Cov(z_{t-1}, dCU_t)**2`` (Hayashi ch. 3 / Wooldridge ch. 5 — a standard,
+    cited result, not re-derived; RESEARCH Don't-Hand-Roll), assembled
+    entirely from the Appendix-A moment kit plus ``TheoryParams``' noise
+    scales (``sigma_eta``, ``sigma_nu``).
+
+    ``sigma_eps**2`` is the population residual variance of the *linear*
+    (pre-contamination) part of the adjusted residual against ``dCU_t``,
+    ``y^{lin}_t = dZ_t + U_t``, i.e. ``Var(y^{lin}) - Cov(y^{lin}, dCU)**2 /
+    Var(dCU)``. Deliberately omitted: ``CONTAMINATION_t``'s own variance
+    contribution, which is a product of two cyclical factors and would
+    require a new fourth-moment (Isserlis) derivation outside the existing
+    second-moment kit — exactly the "re-deriving from scratch" this function
+    is scoped to avoid (Don't-Hand-Roll). This keeps ``iv_asymptotic_variance``
+    a supporting quantity for the partial MSE-dominance metric of Proposition
+    1(c); the SSM's own sampling variance, and the full bias-plus-variance
+    comparison, are deferred to the Phase-6 tiny Monte Carlo (D-04).
+
+    ``E[z_{t-1}**2] = Var(z_{t-1})`` (mean zero) is assembled from the same
+    instrument components as :func:`iv_plim`'s denominator (A.1)-(A.2).
+
+    With ``T`` given, returns the finite-sample-scaled ``AVar/T`` consumed by
+    :func:`classify`'s dominance ratio; with ``T=None``, returns the
+    population ``AVar``.
+    """
+    p = params
+    lambda_U = _lambda_util(p)
+    var_dz = ar1_var(p.phi_dz, p.sigma_dz)
+    var_dcu_cyc = cov_diff_diff(0, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u)  # Var(Delta C_u)
+    cov_cu_dcu = cov_level_diff(0, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u)  # Cov(C_u, Delta C_u)
+
+    var_y_lin = var_dz + lambda_U**2 * var_dcu_cyc
+    cov_y_dcu = lambda_U * p.beta_CU * cov_cu_dcu
+    var_dcu = p.beta_CU**2 * ar1_var(p.phi_u, p.sigma_u) + p.sigma_nu**2
+    sigma_eps2 = var_y_lin - cov_y_dcu**2 / var_dcu
+
+    var_u = ar1_var(p.phi_u, p.sigma_u)
+    var_mu = ar1_var(p.phi_mu, p.sigma_mu)
+    c0 = cross_cov_levels(0, p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu)
+    var_z = (
+        p.phi_z**2 * var_u
+        + p.delta**2 * var_mu
+        + 2.0 * p.phi_z * p.delta * c0
+        + p.rho**2 * var_dz
+        + p.sigma_eta**2
+    )
+
+    D = _iv_denominator(p)
+    avar = sigma_eps2 * var_z / D**2
+    if T is not None:
+        return avar / T
+    return avar
+
+
+def classify(params: TheoryParams, variant: str = "free", T: int = 23):
+    """Proposition 1 (algebra_note.md Section 1) made executable (D-08).
+
+    Continuous everywhere; discrete ``case_label`` ONLY at the canonical
+    harness corners (no invented interior thresholds). Returns a dict:
+
+    - ``"bias_iv"``: :func:`iv_bias` passthrough (``{"mean_bias",
+      "cyclical_bias"}``) for the requested ``variant``.
+    - ``"bias_ssm"``: :func:`ssm_pseudo_true_bias` passthrough.
+    - ``"sign_product"``: ``sign(mean_bias_iv * mean_bias_ssm)`` — the
+      *mean/cumulation* object Proposition 1(a) classifies. ``+1`` means
+      same-signed (collusion region), ``0`` on the boundary
+      (gamma=kappa=0). By Lemma 4's unit-DC-gain identity (eq. D.5a-D.5b)
+      ``mean_bias_iv == mean_bias_ssm`` exactly for every parameter value,
+      so this quantity **never returns -1** for this model class — a
+      structural finding (Proposition 1a), not a parametric one:
+      opposite-signed bias in the mean/cumulation-relevant object is
+      analytically impossible. Bracketing (Proposition 1b) instead requires
+      the *cyclical* components returned in ``bias_iv["cyclical_bias"]`` /
+      ``bias_ssm["cyclical_bias"]``, conditioned on a realized cycle phase
+      (Corollary 1) — not summarised by this single field.
+    - ``"dominance_ratio"``: ``(mean_bias_iv**2 + iv_asymptotic_variance(params,
+      T)) / mean_bias_ssm**2`` (Proposition 1c, eq. 1.2-1.3). Because the mean
+      biases coincide exactly, this reduces to ``1 +
+      AVar_IV/(T*mean_bias**2)`` — the SSM's own sampling variance is
+      intentionally absent (D-04); the Phase-6 tiny MC carries the full
+      bias-plus-variance MSE comparison for both estimators.
+    - ``"case_label"``: canonical-corner labels only — ``"i"`` if
+      ``kappa >= 0.99``; ``"ii"`` if ``kappa == 0`` and ``delta == 0``;
+      ``"iii"`` if ``delta == 0.5`` (equality corners via ``np.isclose``,
+      ``atol=1e-12`` — these are canonical harness values, not invented
+      thresholds); else ``"interior"``.
+
+    Broadcastable (D-15): array-valued ``TheoryParams`` fields (e.g.
+    ``kappa``) produce array-valued diagnostics and an object array of
+    labels of the same broadcast shape.
+    """
+    p = params
+    bias_iv = iv_bias(p, variant)
+    bias_ssm = ssm_pseudo_true_bias(p)
+    mean_iv = np.asarray(bias_iv["mean_bias"], dtype=float)
+    mean_ssm = np.asarray(bias_ssm["mean_bias"], dtype=float)
+    kappa = np.asarray(p.kappa, dtype=float)
+    delta = np.asarray(p.delta, dtype=float)
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sign_product = np.sign(mean_iv) * np.sign(mean_ssm)
+        avar = iv_asymptotic_variance(p, T)
+        dominance_ratio = (mean_iv**2 + avar) / mean_ssm**2
+
+    shape = np.broadcast(mean_iv, mean_ssm, kappa, delta).shape
+    if shape == ():
+        kappa_s, delta_s = float(kappa), float(delta)
+        if kappa_s >= 0.99:
+            case_label = "i"
+        elif np.isclose(kappa_s, 0.0, atol=1e-12) and np.isclose(delta_s, 0.0, atol=1e-12):
+            case_label = "ii"
+        elif np.isclose(delta_s, 0.5, atol=1e-12):
+            case_label = "iii"
+        else:
+            case_label = "interior"
+        sign_product = float(sign_product)
+        dominance_ratio = float(dominance_ratio)
+    else:
+        kappa_b = np.broadcast_to(kappa, shape)
+        delta_b = np.broadcast_to(delta, shape)
+        is_i = kappa_b >= 0.99
+        is_ii = np.isclose(kappa_b, 0.0, atol=1e-12) & np.isclose(delta_b, 0.0, atol=1e-12)
+        is_iii = np.isclose(delta_b, 0.5, atol=1e-12)
+        case_label = np.full(shape, "interior", dtype=object)
+        case_label[is_iii] = "iii"
+        case_label[is_ii] = "ii"
+        case_label[is_i] = "i"
+
+    return {
+        "bias_iv": bias_iv,
+        "bias_ssm": bias_ssm,
+        "sign_product": sign_product,
+        "dominance_ratio": dominance_ratio,
+        "case_label": case_label,
+    }
