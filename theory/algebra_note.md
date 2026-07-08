@@ -803,7 +803,7 @@ exactly how**:
    anywhere on the grid, including the mixed-loading case (minimum 0.24).
 2. *The per-period cyclical signature is heavily damped.* The cycle-projection ratios
    (C.8) are $ (1-\phi)/2 \in [0.05, 0.25] $ over the calibrated range — a 75–95%
-   reduction. This reconciles the naive level$ \to \Delta/2 $ intuition with finding 1.
+   reduction. This reconciles the naive $ \text{level} \to \Delta/2 $ intuition with finding 1.
 3. *The trigger condition is observable.* $ \mathcal{F} < 0.2 $ for the mean object
    requires a near-pure level-loaded bracket ($ b_{\mathrm{dif}} \to 0 $, where
    $ \mathcal{F} \to (1-\phi_u)/2 $). The composition $ b_{\mathrm{lev}}/b_{\mathrm{dif}} $
