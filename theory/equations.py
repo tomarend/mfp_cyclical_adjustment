@@ -40,6 +40,10 @@ __all__ = [
     "bias_by_case",
     "tornqvist_contamination_expectation",
     "tornqvist_survival_fraction",
+    "ssm_system_matrices",
+    "steady_state_kalman",
+    "ssm_filter_weights",
+    "ssm_pseudo_true_bias",
 ]
 
 
@@ -476,3 +480,175 @@ def tornqvist_survival_fraction(phi_u, phi_mu, kappa, gamma=None, b_lev=None, b_
     if gamma is not None:
         frac = frac + 0.0 * np.asarray(gamma, dtype=float)
     return frac
+
+
+# --------------------------------------------------------------------------
+# Lemma 4 — SSM pseudo-true bias (algebra_note.md App. D)
+# --------------------------------------------------------------------------
+
+
+def ssm_system_matrices(params: TheoryParams):
+    """Misspecified bivariate UC model's state-space matrices (Lemma 4, eq. D.1/D.2).
+
+    Hard-codes ``algebra_note.md`` Appendix D's calibration mapping (D.2a)-(D.2d):
+    the 3-state ``[tau, c, c_lag]`` companion-form cycle is calibrated to track
+    ``C_u,t`` *exactly* (``phi_1=phi_u``, ``phi_2=0``, ``sigma_xi=sigma_u``); the
+    observation loading ``(h_c, h_c_lag) = (lambda_U, -lambda_U)`` reproduces
+    ``U_t = lambda_U*Delta C_u,t`` exactly via the companion-form lag (the D.1
+    box generalising the design doc's schematic ``tau_t + c_t``); the CU-survey
+    loading ``lambda = beta_CU`` reproduces ``dCU_t`` exactly. Trend innovation
+    ``sigma_zeta = sigma_dz`` (D.2, boxed); ``sigma_epsilon = 0`` (D.2d) since
+    the calibration is exact at gamma=0 up to the trend's own random-walk
+    assumption (D.2's closing paragraph — the only remaining misspecification).
+
+    Returns
+    -------
+    (F, H, Q, R) : 3x3, 2x3, 3x3, 2x2 ndarrays.
+    """
+    p = params
+    lambda_U = _lambda_util(p)
+    F = np.array(
+        [[1.0, 0.0, 0.0], [0.0, p.phi_u, 0.0], [0.0, 1.0, 0.0]], dtype=float
+    )
+    H = np.array([[1.0, lambda_U, -lambda_U], [0.0, p.beta_CU, 0.0]], dtype=float)
+    Q = np.diag([p.sigma_dz**2, p.sigma_u**2, 0.0])
+    R = np.diag([0.0, p.sigma_nu**2])
+    return F, H, Q, R
+
+
+def steady_state_kalman(F, H, Q, R, tol=1e-12, max_iter=100_000):
+    """Steady-state predicted covariance and filtered gain (Lemma 4, eq. D.3).
+
+    Fixed-point iteration on the discrete Riccati recursion for
+    ``x' = Fx + w``, ``y = Hx + v``; pure NumPy, deterministic, no scipy.
+    Returns the **filtered (a posteriori)** gain ``K_f = P_bar @ H.T @ inv(S)``
+    (algebra_note.md's boxed gain convention, eq. D.3) — not the predicted-form
+    gain ``F @ K_f`` used by some textbook presentations. Uses
+    ``np.linalg.solve``, never explicit matrix inversion.
+
+    Raises
+    ------
+    RuntimeError
+        If the recursion does not converge within ``max_iter`` steps.
+    """
+    n = F.shape[0]
+    P = np.eye(n)
+    for _ in range(max_iter):
+        S = H @ P @ H.T + R
+        K = P @ H.T @ np.linalg.solve(S, np.eye(S.shape[0]))
+        P_next = F @ (P - K @ S @ K.T) @ F.T + Q
+        if np.max(np.abs(P_next - P)) < tol:
+            S_bar = H @ P_next @ H.T + R
+            K_f = P_next @ H.T @ np.linalg.solve(S_bar, np.eye(S_bar.shape[0]))
+            return P_next, K_f
+        P = P_next
+    raise RuntimeError("Riccati fixed-point iteration did not converge")
+
+
+def ssm_filter_weights(F, H, Q, R, weight_tol=1e-10):
+    """Truncated trend-extraction filter weights (Lemma 4, eq. D.4a-D.4b).
+
+    At the steady-state filtered gain ``K_f`` (:func:`steady_state_kalman`),
+    the trend estimate is the fixed linear filter
+    ``tau_hat_{t|t} = sum_h w_h' y_{t-h}`` with ``w_h' = e1' M^h K_f`` and
+    ``M = (I - K_f H) F`` (the boxed closed-loop transition, eq. D.3's gain
+    convention). Truncates when ``max_i |w_h,i| < weight_tol``; geometric
+    decay is guaranteed by ``spec(M) < 1`` (``test_filter_stable``).
+
+    Returns
+    -------
+    ndarray, shape ``(H*+1, 2)`` — row ``h`` is ``w_h`` (2-vector on
+    ``[measured_MFP_{t-h}, dCU_{t-h}]``).
+    """
+    n = F.shape[0]
+    _, K_f = steady_state_kalman(F, H, Q, R)
+    M = (np.eye(n) - K_f @ H) @ F
+    weights = []
+    M_h = np.eye(n)
+    max_h = 10_000
+    for h in range(max_h):
+        w_h = (M_h @ K_f)[0, :]
+        weights.append(w_h)
+        if h > 5 and np.max(np.abs(w_h)) < weight_tol:
+            break
+        M_h = M_h @ M
+    else:
+        raise RuntimeError("SSM filter weights did not truncate within max_h lags")
+    return np.array(weights)
+
+
+def _ssm_bias_scalar(p: TheoryParams):
+    """Scalar core of :func:`ssm_pseudo_true_bias` — assumes every field of
+    ``p`` is a plain Python/NumPy scalar (RESEARCH Pattern 4: the Riccati
+    fixed point is a per-point matrix computation, never einsum-vectorised
+    across a grid).
+    """
+    F, H, Q, R = ssm_system_matrices(p)
+    W = ssm_filter_weights(F, H, Q, R)
+    w1 = W[:, 0]
+    w2 = W[:, 1]
+    h = np.arange(len(w1), dtype=float)
+
+    # Mean bias: unit-DC-gain identity (D.5a-D.5b) — identical to iv_bias's
+    # variant-independent mean_bias (B.14); reused directly (same formula).
+    mean_bias = -_c_gamma(p) * (
+        p.b_lev * cross_cov_levels(0, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+        + p.b_dif * cov_level_diff(0, p.phi_mu, p.phi_u, p.kappa, p.sigma_mu, p.sigma_u)
+    )
+
+    # Cyclical bias: eq. (D.5c)-(D.5), a convergent lag-h sum over the
+    # (population, numerically-solved) filter weights.
+    lambda_U = _lambda_util(p)
+    c_gamma = _c_gamma(p)
+    cov_y1 = lambda_U * cov_level_diff(
+        h, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u
+    ) - c_gamma * p.B_bar * cross_cov_levels(
+        h, p.phi_u, p.phi_mu, p.kappa, p.sigma_u, p.sigma_mu
+    )
+    cov_y2 = p.beta_CU * cross_cov_levels(h, p.phi_u, p.phi_u, 1.0, p.sigma_u, p.sigma_u)
+    cyclical_bias = np.sum(w1 * cov_y1 + w2 * cov_y2)
+
+    return float(mean_bias), float(cyclical_bias)
+
+
+def ssm_pseudo_true_bias(params: TheoryParams):
+    """Population pseudo-true bias of the SSM trend-growth object (Lemma 4).
+
+    Implements algebra_note.md eqs. (D.5a)-(D.5): substitutes the true laws of
+    motion into the fixed steady-state filter (:func:`ssm_filter_weights`) and
+    evaluates the bias against the planted ``dZ_t`` using the Appendix-A
+    moment kit. Returns ``{"mean_bias": ..., "cyclical_bias": ...}`` — schema-
+    identical to :func:`iv_bias`, so Plan 02-04's classifier consumes both
+    estimators uniformly.
+
+    ``mean_bias`` is *exactly* :func:`iv_bias`'s mean bias by the unit-DC-gain
+    identity (D.5a-D.5b) — both estimators share the identical mean-bias term.
+    ``cyclical_bias`` is a convergent lag-``h`` sum (eq. D.5) over the
+    (population, numerically-solved) filter weights; it does not vanish
+    exactly at ``gamma=0`` (App. D.5's remark: a small, gamma/kappa-
+    independent trend/cycle leakage residual survives, the SSM analogue of
+    Appendix B's level-vs-difference utilisation mismatch).
+
+    Grid inputs (any ``TheoryParams`` field an array) broadcast per D-15 via
+    an explicit Python loop over the broadcast parameter combinations
+    (RESEARCH Pattern 4 anti-pattern note: never einsum-vectorise the
+    Riccati across a grid).
+    """
+    from dataclasses import fields
+
+    field_names = [f.name for f in fields(TheoryParams)]
+    values = {name: getattr(params, name) for name in field_names}
+    if not any(np.ndim(v) > 0 for v in values.values()):
+        mean_bias, cyclical_bias = _ssm_bias_scalar(params)
+        return {"mean_bias": mean_bias, "cyclical_bias": cyclical_bias}
+
+    broadcast = np.broadcast_arrays(*(np.asarray(v) for v in values.values()))
+    shape = broadcast[0].shape
+    flat = {name: arr.ravel() for name, arr in zip(field_names, broadcast)}
+    n = flat[field_names[0]].size
+    mean_out = np.empty(n)
+    cyc_out = np.empty(n)
+    for i in range(n):
+        point = TheoryParams(**{name: flat[name][i].item() for name in field_names})
+        mean_out[i], cyc_out[i] = _ssm_bias_scalar(point)
+    return {"mean_bias": mean_out.reshape(shape), "cyclical_bias": cyc_out.reshape(shape)}
