@@ -3,8 +3,9 @@
 **Status.** Source of truth for `theory/equations.py` (executable closed forms) and
 `theory/symbolic_checks.py` (sympy verification). Derivations are done **by hand here**;
 sympy verifies, never generates (decision D-11). Sections marked *[placeholder]* are
-filled by later plans (02-03: SSM pseudo-true bias; 02-04: main proposition);
-Appendices B (IV plim + cases) and C (Tornqvist survival) were filled by Plan 02-02. Notation follows CQST — Comin, Quintana, Schmitz & Trigari
+filled by later plans (02-04: main proposition); Appendices B (IV plim + cases) and C
+(Tornqvist survival) were filled by Plan 02-02; Appendix D (SSM pseudo-true bias) was
+filled by Plan 02-03. Notation follows CQST — Comin, Quintana, Schmitz & Trigari
 (2024, JEEA) — wherever the design doc does (D-12).
 
 **Framing.** CQST adjust the growth-accounting residual for profit *levels* (cost
@@ -716,9 +717,219 @@ decision in Phase 6.
 
 ## Appendix D. Lemma 4 — SSM pseudo-true bias
 
-*[placeholder — Plan 02-03: steady-state Kalman-gain trend extraction under the
-misspecified (no-margin-state) bivariate UC model; pseudo-true means trend extraction
-at calibrated hyperparameters, not KL-minimising hyperparameters (D-01).]*
+### D.1 The misspecified model, and which residual it observes
+
+The SSM observes the **same** profit-level-adjusted residual Lemma 2 analyses (App. B,
+(L1.7) obligation) — $ y_t = [\, y^{(1)}_t,\; y^{(2)}_t \,]' $ with
+$ y^{(1)}_t = \text{measured\_MFP}_t - \mathrm{HALL}_t = dZ_t + U_t - \mathrm{CONTAM}_t $
+(eq. B.2) and $ y^{(2)}_t = dCU_t = \beta_{CU} C_{u,t} + \nu_t $ (adopted convention,
+§2.1) — so the two estimators' bias objects are computed on one common observable and
+are comparable term for term (D-06 comparability).
+
+The misspecified bivariate UC model (design doc §215–246; **no margin state**,
+$ \mathrm{cov}(\zeta_t,\xi_t) = 0 $, the benchmark restriction the DGP violates) has
+state $ x_t = [\tau_t,\, c_t,\, c_{t-1}]' $, observation and transition equations
+
+$$ y_t \;=\; H x_t \;+\; \begin{pmatrix} \epsilon_t \\ \nu_t \end{pmatrix}, \qquad x_t \;=\; F x_{t-1} \;+\; \begin{pmatrix} \zeta_t \\ \xi_t \\ 0 \end{pmatrix}, \tag{D.1} $$
+
+$$ F \;=\; \begin{pmatrix} 1 & 0 & 0 \\ 0 & \phi_1 & \phi_2 \\ 0 & 1 & 0 \end{pmatrix}, \qquad H \;=\; \begin{pmatrix} 1 & h_c & h_{c^-} \\ 0 & \lambda & 0 \end{pmatrix}, \qquad Q \;=\; \begin{pmatrix} \sigma_\zeta^2 & 0 & 0 \\ 0 & \sigma_\xi^2 & 0 \\ 0 & 0 & 0 \end{pmatrix}, \qquad R \;=\; \begin{pmatrix} \sigma_\epsilon^2 & 0 \\ 0 & \sigma_\nu^2 \end{pmatrix}. \tag{D.1'} $$
+
+$ \tau_t $ is a random-walk **trend-growth** state (not a trend *level*): because
+$ y^{(1)}_t $ is already the growth-accounting residual (a growth rate), the design
+doc's observation equation $ \text{measured\_MFP}_t = \tau_t + c_t + \epsilon_t $ fixes
+$ \tau_t $'s units to match $ dZ_t $'s directly — the level/difference bookkeeping this
+appendix must resolve (Open Question 3; boxed in D.4). $ c_t $ follows a companion-form
+AR(2), $ (\phi_1,\phi_2, h_c, h_{c^-}) $ fixed by the calibration mapping (D.2).
+
+> **Box (generalising the design doc's schematic $ H $).** The design doc writes the
+> observation loading on $ c_t $ generically as "$ \tau_t + c_t $" ($ h_c=1 $,
+> $ h_{c^-}=0 $). This appendix instead sets $ h_c = \lambda_U $,
+> $ h_{c^-} = -\lambda_U $ (D.2) so that the *observation* row exactly reproduces
+> $ U_t $'s **difference** loading on $ C_{u,t} $ (Lemma 1's timing box, §2.3) using the
+> companion-form lag $ c_{t-1} $ the model already carries — rather than forcing $ c_t $
+> to enter as a *level* where the truth is a *difference* (Pitfall 2). This is a
+> calibration refinement of the design doc's schematic $ H $, not a change to the
+> model class (still a plain bivariate UC model with a 3-state companion-form cycle,
+> no margin state); it is the choice that makes the calibration mapping (D.2) below
+> exact rather than an ARMA-to-AR(2) approximation.
+
+### D.2 Pseudo-true definition and the calibration mapping
+
+> **Definition (pseudo-true, D-01 / Pitfall 4 scope guard).** "Pseudo-true" means
+> **trend extraction at the steady-state Kalman gain of the misspecified model (D.1)
+> at hyperparameters calibrated to the $ \gamma=0, \kappa=0 $ version of the DGP** —
+> **not** KL/Whittle-minimising hyperparameters. No hyperparameter in this appendix is
+> chosen by maximum-likelihood or by minimising a distributional distance; every value
+> below is read off the $ \gamma=0,\kappa=0 $ population moments of the *true* process
+> in closed form. This is the only sense in which the SSM's bias is analysed (D-04: its
+> sampling variance under misspecification is separately out of scope, D.6).
+
+**Calibration mapping.** At $ \gamma = 0 $ the adjusted residual (D.1's $ y^{(1)}_t $)
+is exactly $ dZ_t + U_t $ with $ U_t = \lambda_U \Delta C_{u,t} $,
+$ \lambda_U \equiv \alpha_K b_K + \alpha_L b_E $ (Lemma 1, §2.3), and
+$ y^{(2)}_t = \beta_{CU} C_{u,t} + \nu_t $ exactly (adopted convention). Set the cycle
+state to track $ C_{u,t} $ **itself** — exact, since $ C_{u,t} $ is already AR(1)
+(no ARMA-to-AR(2) reduction needed, by the D.1 box):
+
+$$ \phi_1 = \phi_u, \qquad \phi_2 = 0, \qquad \sigma_\xi = \sigma_u, \tag{D.2a} $$
+
+$$ h_c = \lambda_U, \qquad h_{c^-} = -\lambda_U \qquad \Longrightarrow \qquad h_c c_t + h_{c^-} c_{t-1} = \lambda_U (C_{u,t} - C_{u,t-1}) = \lambda_U \Delta C_{u,t} = U_t \ \text{exactly}, \tag{D.2b} $$
+
+$$ \lambda \;=\; \beta_{CU} \qquad \Longrightarrow \qquad \lambda c_t = \beta_{CU} C_{u,t} = dCU_t - \nu_t \ \text{exactly}. \tag{D.2c} $$
+
+Trend innovation: $ \boxed{\sigma_\zeta = \sigma_{dz}} $ — the trend-growth state's own
+innovation is calibrated to the technology-growth innovation s.d. (App. E). Measurement
+noise: because (D.2b)–(D.2c) reproduce $ U_t $ and $ dCU_t $'s margin-free part
+*exactly*, no separate idiosyncratic noise is calibrated onto the TFP-growth row,
+
+$$ \sigma_\epsilon \;=\; 0, \qquad \sigma_\nu \;=\; \sigma_\nu \ \text{(App. E value, unchanged).} \tag{D.2d} $$
+
+**What remains misspecified.** Equations (D.2a)–(D.2d) make the *cycle* block of (D.1)
+an **exact** (not approximate) representation of the $ \gamma=0 $ reduced-form process.
+The one calibration this cannot fix is structural to the model class itself (design doc
+§215–246, not introduced by this appendix): $ \tau_t $ is assumed to follow a **random
+walk** (permanent, unit-root trend growth), while the true $ dZ_t $ is stationary
+(AR(1), baseline i.i.d. at $ \phi_{dz}=0 $). A linear filter cannot perfectly separate
+a unit-root trend hypothesis from a stationary-cycle-plus-stationary-noise reality with
+zero leakage; this is the *only* source of the residual bias identified in D.5 at
+$ \gamma = 0 $ — it is not an approximation error introduced by the calibration, it is
+the trend/cycle misspecification the whole lemma exists to quantify.
+
+### D.3 Steady-state gain — the Riccati fixed point and the gain convention
+
+Iterate the discrete Riccati recursion to its fixed point $ \bar{P} $:
+
+$$ S_k = H P_k H' + R, \qquad K_k = P_k H' S_k^{-1}, \qquad P_{k+1} = F(P_k - K_k S_k K_k')F' + Q, \tag{D.3} $$
+
+started at $ P_0 = I $, iterated until $ \max_{i,j} |P_{k+1} - P_k|_{ij} < \mathrm{tol} $
+($ \mathrm{tol} = 10^{-12} $ default). Convergence holds for this system: $ (F,H) $ is
+detectable ($ \tau $'s unit root is directly observed via $ H $'s first column) and
+$ (F, Q) $ is stabilizable (the cycle sub-block is stationary under (D.2a));
+$ R $ may be singular ($ \sigma_\epsilon = 0 $) without breaking convergence because
+$ S = HPH' + R $ stays positive definite through $ HPH' $ once $ P $ is (standard for
+detectable systems with $ Q \succ 0 $ on the observed subspace).
+
+> **Box (gain convention).** The code returns the **filtered (a posteriori)** gain
+> $ \boxed{K^f = \bar{P} H' \bar{S}^{-1}} $, $ \bar{S} = H\bar{P}H' + R $, used in the
+> filtered update $ \hat{x}_{t|t} = \hat{x}_{t|t-1} + K^f (y_t - H\hat{x}_{t|t-1}) $. The
+> weight recursion of D.4 is built from the **closed-loop transition**
+> $ \boxed{M \equiv (I - K^f H) F} $ — never the predicted-form gain $ FK^f $, which
+> would displace every lag by one period relative to (D.4)'s unrolling.
+
+### D.4 Trend-extraction weights — the output object
+
+Unrolling the filtered recursion using the one-step predictor
+$ \hat{x}_{t|t-1} = F\hat{x}_{t-1|t-1} $:
+
+$$ \hat{x}_{t|t} \;=\; (I - K^f H) F\, \hat{x}_{t-1|t-1} \;+\; K^f y_t \;=\; M \hat{x}_{t-1|t-1} + K^f y_t, \tag{D.4a} $$
+
+and iterating backward, the steady-state filter is the fixed linear filter
+$ \hat{x}_{t|t} = \sum_{h \ge 0} M^h K^f\, y_{t-h} $. Reading off the trend row
+($ e_1' = (1,0,0) $):
+
+$$ \hat{\tau}_{t|t} \;=\; \sum_{h \ge 0} w_h'\, y_{t-h}, \qquad w_h' \;\equiv\; e_1' M^h K^f \;\in\; \mathbb{R}^{1\times 2}. \tag{D.4b} $$
+
+Because the spectral radius of $ M $ is $ < 1 $ (stability of the closed-loop filter —
+`test_filter_stable`), $ \|w_h\| $ decays geometrically; weights are truncated at the
+first $ h $ with $ \max_i |w_{h,i}| < 10^{-10} $ (`weight_tol` default), a **population**
+computation, not a simulation (Pitfall 5).
+
+> **Box (output object — D-06 comparability, Open Question 3).** Because $ \tau_t $ is
+> already the trend-growth state (D.1), no differencing is needed: define
+> $$ \boxed{B^{SSM}_t \;\equiv\; \hat{\tau}_{t|t} - dZ_t}, \tag{D.4c} $$
+> **dimensionally identical** to the IV per-period bias $ B^{IV}_t $ of Lemma 2
+> (eq. B.13) — both are population objects measuring adjusted-TFP-growth bias against
+> the planted $ dZ_t $, so Plan 02-04's region proposition and the Phase-6 tiny MC can
+> compare (or assert) them directly, term for term.
+
+### D.5 Lemma 4 — the bias
+
+> **Lemma 4 (SSM pseudo-true bias).** At the steady-state gain $ K^f $ of the model
+> (D.1) calibrated per (D.2), the population bias of $ B^{SSM}_t $ (D.4c) against the
+> planted $ dZ_t $ satisfies (a) $ \mathbb{E}[B^{SSM}_t] = \mathbb{E}[B^{IV}_t] $ —
+> the **same** mean-bias object as Lemma 2 (eq. B.14), by a filter identity independent
+> of calibration details — and (b) $ \mathrm{Cov}(B^{SSM}_t, C_{u,t}) $ is the
+> lag-weighted sum (D.5c) below, explicit in $ (\kappa, \gamma, b_K, b_E, \beta_{CU},
+> \phi_u, \phi_\mu) $ through the moment kit and the (numerically converged, population)
+> weights $ \{w_h\} $.
+
+**Proof of (a) — the unit-DC-gain identity.** If $ y_t = Hx^\ast $ for all $ t $ at a
+fixed point $ x^\ast $ of $ F $ ($ Fx^\ast = x^\ast $), the filter reproduces $ x^\ast $
+exactly forever (zero prediction error at every step), and by (D.4b) this must equal
+$ \sum_h M^h K^f H x^\ast $. For (D.1)'s $ F $, the only fixed-point direction is the
+trend ($ x^\ast = (\tau^\ast, 0, 0)' $ for any $ \tau^\ast $, since the cycle block is
+stationary, not unit-root); substituting and reading the trend row gives
+
+$$ e_1' \Big(\sum_{h\ge0} M^h K^f\Big) \begin{pmatrix}1\\0\end{pmatrix} \;=\; 1 \qquad \Longleftrightarrow \qquad \sum_{h\ge0} w_{h,1} \;=\; 1 \tag{D.5a} $$
+
+**exactly**, for any calibration satisfying (D.1)'s structure (no dependence on
+$ \gamma,\kappa,\phi_u,\phi_\mu $, etc.). Since $ \mathbb{E}[y^{(2)}_{t-h}] = 0 $ for
+every $ h $ (both $ C_{u,t} $ and $ \nu_t $ are zero-mean), the second-observation
+weights $ \{w_{h,2}\} $ never contribute to the mean regardless of their values, so
+
+$$ \mathbb{E}[\hat{\tau}_{t|t}] \;=\; \Big(\sum_h w_{h,1}\Big) \mathbb{E}[y^{(1)}_t] \;=\; \mathbb{E}[y^{(1)}_t] \;=\; \mathbb{E}[dZ_t] + \mathbb{E}[U_t] - \mathbb{E}[\mathrm{CONTAM}_t] \;=\; -\mathbb{E}[\mathrm{CONTAM}_t], \tag{D.5b} $$
+
+using (D.5a) and $ \mathbb{E}[dZ_t] = \mathbb{E}[U_t] = 0 $. This is exactly (B.14)'s
+$ \mathbb{E}[B^{IV}_t] $, so $ \mathbb{E}[B^{SSM}_t] = \mathbb{E}[\hat\tau_{t|t}] -
+\mathbb{E}[dZ_t] = \mathbb{E}[B^{IV}_t] $. $ \square $ **Both estimators share the
+identical mean-bias term** — a mechanical consequence of the unit-DC-gain identity
+(D.5a), not a coincidence: agreement in mean bias between IV and SSM is exactly the
+"agree-because-they-share-a-bias" case the region proposition (Plan 02-04) must name.
+
+**Term for (b) — the cyclical covariance.** $ dZ_t \perp C_{u,t} $, so
+$ \mathrm{Cov}(B^{SSM}_t, C_{u,t}) = \mathrm{Cov}(\hat\tau_{t|t}, C_{u,t}) $. Substituting
+$ y^{(1)}_{t-h} = dZ_{t-h} + \lambda_U \Delta C_{u,t-h} - \mathrm{CONTAM}_{t-h} $ and
+$ y^{(2)}_{t-h} = \beta_{CU} C_{u,t-h} + \nu_{t-h} $, with $ \mathrm{CONTAM}_{t-h}
+\approx c_\gamma C_{\mu,t-h} B_{t-h} $ (L1.6) and Assumption B (only the mean-bracket
+term $ c_\gamma \bar{B}\, C_{\mu,t-h} $ covaries with the linear factors), the general
+lag-$ h $ term is
+
+$$ \mathrm{Cov}(y_{t-h}, C_{u,t}) \;=\; \begin{pmatrix} \lambda_U \big[C_{uu}(h) - C_{uu}(h+1)\big] \;-\; c_\gamma \bar{B}\, C_{u\mu}(h) \\[2pt] \beta_{CU}\, C_{uu}(h) \end{pmatrix}, \tag{D.5c} $$
+
+using Appendix-A notation ($ C_{uu}(h) = \mathrm{Cov}(C_{u,t}, C_{u,t-h}) $,
+$ C_{u\mu}(h) = \mathrm{Cov}(C_{u,t}, C_{\mu,t-h}) $ — `cross_cov_levels`/
+`cov_level_diff` calls with lag $ h $, exactly the App.-A kit), and
+
+$$ \mathrm{Cov}(B^{SSM}_t, C_{u,t}) \;=\; \sum_{h \ge 0} \Big[ w_{h,1}\, \big( \lambda_U\, [C_{uu}(h)-C_{uu}(h+1)] - c_\gamma \bar{B}\, C_{u\mu}(h) \big) \;+\; w_{h,2}\, \beta_{CU}\, C_{uu}(h) \Big], \tag{D.5} $$
+
+a **convergent** sum (geometric weight decay, D.4) — explicit in every parameter listed
+in the Lemma statement through the named moments and the (population, numerically
+solved) weights $ \{w_h\} $.
+
+> **Remark (residual leakage at $ \gamma = 0 $ — parallel to Appendix B).** Unlike the
+> mean bias (D.5b), $ \mathrm{Cov}(B^{SSM}_t, C_{u,t}) $ does **not** vanish at
+> $ \gamma = 0 $: the $ c_\gamma\bar{B}\,C_{u\mu}(h) $ term drops, but the
+> $ \lambda_U,\beta_{CU} $-only terms survive — a small, $ \kappa $-*independent*,
+> $ \gamma $-*independent* residual driven purely by the trend-vs-stationary-cycle
+> leakage named in D.2's closing paragraph (verified numerically: e.g. $ \approx 2\times
+> 10^{-4} $ at Appendix-E defaults, several orders below the $ \gamma $-proportional
+> margin terms at calibrated $ \gamma $). This is the SSM analogue of Appendix B's
+> "$ \gamma $-independent level-vs-difference utilisation mismatch" (remark after
+> B.16): **the harness/tiny-MC null check nulls the mean, not the cyclical covariance**
+> — exactly the same qualification Lemma 2 already states. It cannot be removed by any
+> non-degenerate calibration of $ \sigma_\zeta $ (verified: it only $ \to 0 $ in the
+> degenerate limit $ \sigma_\zeta \to 0 $, which collapses $ \tau_t $ to a constant and
+> defeats the trend state's purpose).
+
+**Misattribution mechanism.** $ \mathrm{CONTAM}_t $ has no dedicated state in (D.1) — no
+margin factor loads on any of $ \tau, c, c_{-1} $. Whatever correlation the margin
+factor induces in $ y^{(1)}_t $ (through $ \kappa $, via $ C_{u,t} $) is therefore passed
+through the **same** column of $ K^f $ that processes every other innovation to
+$ y^{(1)}_t $: $ K^f_{1,1} $ (first row, first column) updates $ \hat\tau $ and
+$ K^f_{2,1} $ updates $ \hat c $ in the *fixed proportions* set by the steady-state
+gain — margin-driven surprises are split between "more technology" and "more
+utilisation cycle" in whatever ratio $ K^f $'s first column happens to have, with no
+mechanism to route them to a separate margin state. This is the SSM's structural
+analogue of the IV's case-(ii)/(iii) margin transmission (App. B.6), expressed through
+the gain instead of through instrument exposure.
+
+### D.6 What is not derived
+
+The SSM's **sampling variance** under misspecification is **not derived** here — the
+Phase-6 tiny Monte Carlo carries the variance leg of the MSE-dominance comparison
+(D-04; Deferred Ideas). The correlated-UC (Morley–Nelson–Zivot-style) estimator, with
+$ \mathrm{cov}(\zeta,\xi) \ne 0 $, is out of scope for v1 (Deferred Ideas) — Lemma 4
+analyses only the orthogonal-innovation benchmark model the design doc specifies.
 
 ---
 
