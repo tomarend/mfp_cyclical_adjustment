@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-07-07T19:43:26.496Z"
-last_activity: 2026-07-07
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-07-08T10:32:47.031Z"
+last_activity: 2026-07-08
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-07-03)
 ## Current Position
 
 Phase: 02 (theory-algebra-note-executable-equations) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
-Last activity: 2026-07-07
+Last activity: 2026-07-08
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P03 | 55 | 4 tasks | 16 files |
 | Phase 02 P01 | 285 min | 3 tasks | 8 files |
 | Phase 02 P02 | 27 min | 3 tasks | 5 files |
+| Phase 02 P03 | 3min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,8 @@ Recent decisions affecting current work:
 - [Phase 02]: rho exclusion channel is identically zero under i.i.d. dZ with the lag-1 instrument; phi_dz AR(1) generalisation added (default 0) so the D-07 term is rho*phi_dz*sigma_dz^2/(1-phi_dz^2)/D
 - [Phase 02]: E_tornqvist scope gate NOT triggered on the algebra: mean/cumulated contamination survives Tornqvist (F >= 0.6, difference-loaded bracket); cyclical signature damped by (1-phi)/2; trigger requires near-pure level-loaded bracket - observable in Phase-3 data
 - [Phase 02]: HARN-05 contract pinned: assert the MEAN contamination ratio at interior kappa=0.5; at the kappa=0 corner both means vanish and the margin-projection ratio (1-phi_mu)/2 is the measurable object
+- [Phase 02]: Lemma 4 (SSM pseudo-true bias) generalises the design doc's schematic H=[1,1,0] to H=[1,lambda_U,-lambda_U], reconstructing U_t's difference-loading on C_u,t exactly via the AR(2) companion lag; proves E[B^SSM]=E[B^IV] exactly via a unit-DC-gain filter identity
+- [Phase 02]: SSM null-limit test corrected: only the MEAN bias nulls exactly at gamma=kappa=rho=delta=0 (unit-DC-gain identity); cyclical bias retains a small, structurally-inevitable trend-vs-cycle leakage residual, paralleling Lemma 2's own finding for the IV estimator
 
 ### Pending Todos
 
@@ -91,6 +94,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-07-07T19:43:11.200Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-07-08T10:32:47.026Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None
