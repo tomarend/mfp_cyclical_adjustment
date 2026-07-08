@@ -20,6 +20,7 @@ Establish — analytically first, quantitatively second — **when agreement bet
 
 - **Reproducibility spine** *(Phase 1)* — one seeded entry point (`repro.entry`), single `get_rng(name)` choke point with an enforced no-rogue-RNG tree-scan gate, frozen YAML config, provenance sidecar, pinned `uv.lock` (pandas 2.3.3, <3.0). REPRO-01/02/03.
 - **Real-data panels staged** *(Phase 1)* — EU KLEMS input panel, USA BEA-BLS ILPA panel, and combined measured/adjusted TFP for the seven-country set (DEU, ESP, FRA, ITA, NLD, GBR, USA) committed as derived parquets behind a 10-entry provenance manifest that clears the D-06 completeness gate. GBR/USA carry an honest `AT_RISK` note (no published utilization adjustment → OECD/Solow fallback). DATA-01/02/03/04.
+- **Algebra note + executable equations** *(Phase 2)* — `theory/algebra_note.md` derives Lemma 0 (measurement convention), Lemma 1 (measured-MFP decomposition), Lemma 2 (IV plim/bias, three estimand cases), Lemma 3 (Tornqvist survival — the E_tornqvist scope gate did NOT trigger; contamination survives Tornqvist weighting), and Lemma 4 (SSM pseudo-true bias), synthesized into Proposition 1 (bias regions) + Corollary 1 (cumulation). Headline finding: the *mean* bias is provably identical between IV and SSM (unit-DC-gain filter identity) — `classify()`'s `sign_product` is structurally limited to {0, +1}, never −1; genuine bracketing only appears in cyclical-bias components conditioned on realized cycle phase. All closed forms sympy-verified and exported in `theory/equations.py`; an AST-based import-purity gate enforces algebra-before-simulation (no functional code in `dgp/`/`estimators/` predates the theory). THRY-01/02/03. Note: this validates the *algebra* portion of Deliverable 0c only — the tiny confirming Monte Carlo remains Phase 6 (Active, below).
 
 ### Active
 
@@ -93,4 +94,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-03 after Phase 1 (Reproducibility Spine + Data Provenance) complete*
+*Last updated: 2026-07-08 after Phase 2 (Theory — Algebra Note + Executable Equations) complete*
