@@ -2,11 +2,11 @@
 
 **Status.** Source of truth for `theory/equations.py` (executable closed forms) and
 `theory/symbolic_checks.py` (sympy verification). Derivations are done **by hand here**;
-sympy verifies, never generates (decision D-11). Sections marked *[placeholder]* are
-filled by later plans (02-04: main proposition); Appendices B (IV plim + cases) and C
-(Tornqvist survival) were filled by Plan 02-02; Appendix D (SSM pseudo-true bias) was
-filled by Plan 02-03. Notation follows CQST — Comin, Quintana, Schmitz & Trigari
-(2024, JEEA) — wherever the design doc does (D-12).
+sympy verifies, never generates (decision D-11). Section 1 (main proposition) was filled
+by Plan 02-04, synthesising Lemmas 0–4; Appendices B (IV plim + cases) and C (Tornqvist
+survival) were filled by Plan 02-02; Appendix D (SSM pseudo-true bias) was filled by
+Plan 02-03. Notation follows CQST — Comin, Quintana, Schmitz & Trigari (2024, JEEA) —
+wherever the design doc does (D-12).
 
 **Framing.** CQST adjust the growth-accounting residual for profit *levels* (cost
 shares vs revenue shares) and for utilisation (CU-survey IV, their eq. 21), but hold
@@ -20,16 +20,124 @@ from the panel (Constitution 6).
 
 ## 1. Main result
 
-*[placeholder: stated in Plan 02-04 — the region proposition over
-$ (\kappa, \gamma, \delta, \rho, \alpha_K) $ with estimand cases (i)/(ii)/(iii) named.]*
+This note derives two estimators' bias against the planted technology $ dZ_t $ in the
+exact model of §2: the CQST-style IV adjustment (Lemma 2, Appendix B) and the
+orthogonal-innovation state-space adjustment (Lemma 4, Appendix D). Both analyse the
+identical profit-level-adjusted residual $ y_t $ (eq. B.2), and both report a
+per-period bias object with the **same schema** — a **mean (systematic) bias**
+$ \mathbb{E}[B^e_t] $ and a **cyclical bias** $ \mathrm{Cov}(B^e_t, C_{u,t}) $,
+$ e \in \{IV, SSM\} $ — over the classification vector
+$ (\kappa, \gamma, \delta, \rho, \alpha_K) $. `theory.classify()` (Task 2) makes the
+proposition below executable.
 
 ### Proposition 1 (bias regions)
 
-*[placeholder — Plan 02-04]*
+Stated at the $ \rho = 0 $ baseline (D-07, shifted continuously in $ \rho $ below) and
+sign-generally in $ \gamma $ (D-03).
+
+**(a) Same-signed-bias region (collusion) — the mean/cumulation object.** By Lemma 4's
+unit-DC-gain identity (eqs. D.5a–D.5b), $ \mathbb{E}[B^{SSM}_t] = \mathbb{E}[B^{IV}_t] $
+**exactly**, for every parameter value and independent of the IV sub-variant (eq. B.14:
+the mean bias is identical across the free and convention variants). This is not a
+carved-out subset of parameter space — it is the entire nontrivial space:
+
+$$ \mathrm{sign}\big(\mathbb{E}[B^{IV}_t]\big) \cdot \mathrm{sign}\big(\mathbb{E}[B^{SSM}_t]\big) \;\in\; \{0, +1\} \quad \text{identically}, \qquad \text{sign} = -\,\mathrm{sign}(\gamma\kappa) \text{ whenever nonzero (eq. B.14).} \tag{1.1} $$
+
+**On the deceleration-relevant object, IV and SSM can never bracket the truth —
+agreement here is guaranteed collusion, not corroboration.** This is the note's
+headline finding (D-06): the two methods share the identical mean bias by
+*construction* of the calibrated SSM (Lemma 4), not by coincidence of parameter values.
+Capital intensity $ \alpha_K $ enters through the contamination bracket's weights
+$ \alpha_L + \alpha_M = 1 - \alpha_K $ (Lemma 1, §2.3) and scales this shared bias
+identically for both estimators, since both consume the same input-growth bracket
+$ B_t $; it enters a second time through $ \lambda_U = \alpha_K b_K + \alpha_L b_E $
+(Lemma 1), which drives the cyclical bias (below) and the SSM's observation matrix
+(eq. D.2b) directly.
+
+**(b) Opposite-signed-bias region (bracketing) — conditional on the realized cycle
+phase.** Because (a) rules out bracketing in the unconditional mean, bracketing can
+only arise from the **cyclical** loadings
+$ \theta_e \equiv \mathrm{Cov}(B^e_t, C_{u,t}) / \mathrm{Var}(C_{u,t}) $, which are
+*not* shared: $ \theta_{IV} $ has the closed form (B.15)–(B.16) — a $ \gamma $-independent
+level-vs-difference utilisation-mismatch term plus a margin term signed
+$ \mathrm{sign}(\gamma\kappa(\phi_\mu - \phi_u)) $ in the free variant, or
+$ -\,\mathrm{sign}(\gamma\kappa\bar{B}) $ in the convention variant (§B.6) — while
+$ \theta_{SSM} $ is the lag-weighted sum (D.5), with no closed-form sign, evaluated
+numerically via the steady-state Kalman gain. Conditioning on a sustained downturn of
+cycle-mean $ \bar{C}_{u,W} $ (Corollary 1 below), each estimator's cumulated realized
+bias is $ W\big[\mathbb{E}[B^e_t] + \theta_e\, \bar{C}_{u,W}\big] $: whenever
+$ \theta_{IV} $ and $ \theta_{SSM} $ differ enough in sign or magnitude relative to
+$ |\bar{C}_{u,W}| $ that one crosses zero and the other does not, the two methods
+**bracket the truth in that episode** even though their unconditional means never do.
+This region carries no invented interior threshold (D-08): `classify()` exposes both
+$ \theta $ objects directly (as `bias_iv["cyclical_bias"]`/`bias_ssm["cyclical_bias"]`)
+for exactly this conditional check, continuous everywhere.
+
+**(c) MSE-dominance region.** IV dominates on the mean/cumulation object where
+
+$$ \big(\mathbb{E}[B^{IV}_t]\big)^2 \;+\; \frac{\mathrm{AVar}^{IV}}{T} \;<\; \big(\mathbb{E}[B^{SSM}_t]\big)^2, \tag{1.2} $$
+
+with $ \mathrm{AVar}^{IV} = \sigma_\epsilon^2\, \mathbb{E}[z_{t-1}^2] / \mathrm{Cov}(z_{t-1}, dCU_t)^2 $
+the textbook just-identified 2SLS asymptotic variance (Hayashi ch. 3 / Wooldridge
+ch. 5), assembled from the moment kit and evaluated by `iv_asymptotic_variance`. The
+**SSM's own sampling variance is intentionally absent** from (1.2) (D-04) — deferred to
+the Phase-6 tiny Monte Carlo, which carries the full-MSE picture. Because (a) forces
+$ \mathbb{E}[B^{IV}_t] = \mathbb{E}[B^{SSM}_t] $ exactly, the dominance ratio reduces to
+
+$$ \text{dominance\_ratio} \;=\; 1 \;+\; \frac{\mathrm{AVar}^{IV}/T}{\big(\mathbb{E}[B_t]\big)^2} \;\ge\; 1 \quad \text{whenever the shared mean bias is nonzero:} \tag{1.3} $$
+
+**on this partial (bias-squared-plus-IV-variance-only) metric, IV cannot be shown to
+MSE-dominate on the mean object.** Any apparent IV disadvantage here is entirely the
+price of its own sampling variance on a bias it shares with SSM — not evidence that the
+SSM point estimate is more accurate once *its* variance is priced in.
+
+**Rho perturbation remark.** $ \rho $ enters only $ \theta_{IV} $, additively, through
+`iv_plim`'s `rho_perturbation_term` (eqs. B.9–B.10); the mean bias (eq. B.14) and every
+SSM object (Appendix D) are $ \rho $-free, since the instrument $ z $ never appears in
+the SSM model (eq. D.1). Regions (b)/(c) therefore shift continuously in $ \rho $
+(D-07) through $ \theta_{IV} $ alone; region (a) is invariant to $ \rho $. As
+throughout, $ \rho $ and $ \delta $ remain swept sensitivity ranges (Constitution 6) —
+never estimated from the panel.
+
+### Named estimand cases (Constitution 5)
+
+| Case | Corner ($ \kappa, \delta $) | Name | Dominant mechanism | Harness test |
+|---|---|---|---|---|
+| (i) | $ \kappa = 0.99 $, $ \delta = 0 $ | collinear / absorbed | free-variant $ \theta_{IV} $'s margin term vanishes as $ \kappa \to 1 $; the mean bias of (a) survives in *both* variants | test 2 |
+| (ii) | $ \kappa = 0 $, $ \delta = 0 $ | convention bias | instrument orthogonal to the margin-specific component; residual bias **is** the contamination term exactly (eq. B.12) | test 3 |
+| (iii) | $ \kappa = 0.5 $, $ \delta = 0.5 $ | exclusion failure | $ \delta $-proportional excess over the convention bias, transmitted via $ V_\mu $ even at $ \kappa = 0 $ | test 4 |
+
+Each row is a canonical corner of `classify()`'s discrete `case_label` (D-08);
+everywhere else the label is `"interior"` and the diagnostics remain continuous — no
+invented interior thresholds. Never report cases (ii) or (iii) as "valid exclusion yet
+biased" without the case name (Constitution 5; §B.6).
 
 ### Corollary 1 (cumulated deceleration)
 
-*[placeholder — Plan 02-04]*
+Under Assumption B (§B.1), the best linear projection of the per-period bias onto the
+utilisation cycle is $ \widehat{B^e_t} = \mathbb{E}[B^e_t] + \theta_e\, C_{u,t} $ with
+$ \theta_e \equiv \mathrm{Cov}(B^e_t, C_{u,t}) / \mathrm{Var}(C_{u,t}) $. Cumulating over
+a downturn window $ W $ (a 2008–12-style episode) with realized cycle mean
+$ \bar{C}_{u,W} \equiv W^{-1} \sum_{t \in W} C_{u,t} $ (sustained and negative):
+
+$$ \sum_{t \in W} B^e_t \;\approx\; W \Big[\, \mathbb{E}[B^e_t] \;+\; \theta_e\, \bar{C}_{u,W} \,\Big], \qquad e \in \{IV, SSM\}. \tag{Cor.1.1} $$
+
+By Proposition 1(a), the first term is **identical** across estimators — the shared,
+collusive component of the cumulated deceleration bias; the second term is
+estimator-specific and is exactly the object Proposition 1(b)'s conditional bracketing
+check consumes. **This is the mapping Deliverable 0b (MAGN-01/02) and E_macro read off
+directly:** Deliverable 0b's magnitude estimate sweeps $ \gamma $ and multiplies real
+KLEMS input-growth differentials by the calibrated bracket to produce the
+$ W\, \mathbb{E}[B_t] $ term of (Cor.1.1) numerically over 2008–2012; E_macro's
+ranking-flip question is exactly whether this cumulated object, aggregated across a
+country-sector panel, is large enough to reorder the cross-country productivity-
+slowdown ranking.
+
+**Tornqvist remark.** Lemma 3's survival fraction $ \mathcal{F} $ (eq. C.7) is the
+$ E_{\text{tornqvist}} $ scope-gate's early signal: because $ \mathcal{F} \ge 0.6 $
+under the structurally-motivated difference-loaded bracket (App. C.5), the mean term of
+(Cor.1.1) — the one this corollary and Deliverable 0b depend on — survives Tornqvist
+reweighting, so the gate is not tripped (App. C.5, Open Question 4).
 
 ---
 
@@ -966,5 +1074,5 @@ are swept, never inferred from the panel (Constitution 6).
 
 ---
 
-*Phase 02, Plan 01. Later plans append into the placeholder anchors above; equation
-labels (L0.x), (L1.x), (A.x) are stable and cited by `theory/equations.py` docstrings.*
+*Phase 02, Plans 01–04. Equation labels (L0.x), (L1.x), (A.x), (B.x), (C.x), (D.x),
+(1.x), (Cor.1.x) are stable and cited by `theory/equations.py` docstrings.*
